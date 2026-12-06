@@ -8,7 +8,7 @@ applications and games. TGF is licensed under [Apache-2.0](LICENSE); third-party
 * License: [`LICENSE`](LICENSE) · Notices: [`NOTICE`](NOTICE) · Third-party policy and dependency inventory: [`third_party/POLICY.md`](third_party/POLICY.md) · SBOM generation: [`docs/THIRD_PARTY.md`](docs/THIRD_PARTY.md)
 * Contributing: [`CONTRIBUTING.md`](CONTRIBUTING.md) · Code of conduct: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) · Build matrix and commands: [`docs/BUILDING.md`](docs/BUILDING.md) · Coding standard: [`docs/CODING_STANDARD.md`](docs/CODING_STANDARD.md) · Master plan: [`TODO.md`](TODO.md) · Design baseline: [`docs/DESIGN.md`](docs/DESIGN.md) ·
   Status ledger: [`docs/STATUS.md`](docs/STATUS.md) · CI policy: [`docs/CI.md`](docs/CI.md) · Compiler policy: [`docs/COMPILER_SUPPORT.md`](docs/COMPILER_SUPPORT.md) · ADRs: [`docs/adr/`](docs/adr/)
-* Build performance and header costs: [docs/BUILD_PERFORMANCE.md](docs/BUILD_PERFORMANCE.md) · Latest Phase 0 reassessment (2026-11-18): [audit report](docs/audit/2026-11-18/PHASE_0_REASSESSMENT.md) · The current implementation is an early `tgf::core` foundation, not yet a GUI framework 1.0.0.
+* Build performance and header costs: [docs/BUILD_PERFORMANCE.md](docs/BUILD_PERFORMANCE.md) · Latest Phase 0 reassessment (2026-12-06): [audit report](docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md) · The current implementation is an early `tgf::core` foundation, not yet a GUI framework 1.0.0.
 
 ## Current implementation slice
 
@@ -17,12 +17,14 @@ framework. Core memory diagnostics include subsystem tags, per-tag budgets, live
 accounting and snapshot leak deltas for allocations routed through TGF. The Phase 0
 infrastructure now includes CMake preset and dependency-DAG gates, contributor governance,
 Apache-2.0 licensing, third-party provenance/SBOM generation, and clean/incremental build and
-public-header cost tracking. On 2026-11-17, the configured hosted matrix passed 14/14 jobs,
-source quality passed 2/2 LLVM jobs, build-performance passed, and SPDX SBOM generation
-passed. The required stable MSVC pair is 14.52 and 14.51. Microsoft announced 14.52 as generally
-available and an LTS release on 2026-11-16; the refreshed compiler matrix is being verified. Phase 0 remains
-open; the asset inventory, competitor benchmark suite, research spikes, and ADR set are not
-complete. Phase 1 is still gated. See
+public-header cost tracking. On 2026-12-06, current hosted CI run #568 passed 12/14 jobs;
+the two MSVC 14.51 jobs were still in progress at audit time. Source Quality run #494 passed
+2/2 LLVM jobs, SBOM run #169 passed, and Build Performance run #174 passed on the same audited
+commit. The stable Tier-1 compiler pairs are MSVC 14.52/14.51, Clang 23/22, and GCC 16/15.
+Phase 0 remains open: the asset inventory, comparative GUI benchmark suite, most research
+spikes, and most planned ADRs are incomplete. Phase 1 remains blocked. See the
+[6 December Phase 0 reassessment](docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md), which records
+the task-by-task findings and evidence. Also see
 [`docs/memory-diagnostics.md`](docs/memory-diagnostics.md) and
 [`docs/module-memory.md`](docs/module-memory.md) for their ownership contracts.
 
