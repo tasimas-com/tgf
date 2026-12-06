@@ -86,7 +86,7 @@ class CompilerPolicyTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
         self.assertTrue(any("14.51 install step must use component" in error for error in errors))
-        def test_msvc_vsconfig_must_contain_the_exact_requested_component(self) -> None:
+    def test_msvc_vsconfig_must_contain_the_exact_requested_component(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
