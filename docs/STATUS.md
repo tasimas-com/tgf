@@ -1,9 +1,9 @@
 # TGF implementation status
 
-**Status date:** 18 November 2026 — Revision 27  
+**Status date:** 6 December 2026 — Revision 34  
 **Audited input:** `tasimas-com/tgf` on GitHub; task completion and current CI evidence are maintained in the root `TODO.md`  
 **Canonical task checklist:** [`../TODO.md`](../TODO.md)  
-**Latest Phase 0 reassessment:** [`audit/2026-11-18/PHASE_0_REASSESSMENT.md`](audit/2026-11-18/PHASE_0_REASSESSMENT.md)  
+**Latest Phase 0 reassessment:** [`audit/2026-12-06/PHASE_0_REASSESSMENT.md`](audit/2026-12-06/PHASE_0_REASSESSMENT.md)  
 **Original source-audit evidence:** [`audit/2026-10-14/`](audit/2026-10-14/)
 
 ## Executive status
@@ -12,17 +12,20 @@ TGF is an early engineering baseline, not yet a usable GUI framework and not rea
 1.0.0 release. The current working implementation is concentrated in `tgf::core`, its
 console showcase, CMake packaging for `TGF::Core`, and the repository's build, dependency,
 compiler, licensing/SBOM, source-quality, and measurement policy tooling. Phase 0 is not
-complete: the asset audit and competitor benchmark suite are not delivered, and most research
-spikes and ADRs remain open. The MSVC stable Tier-1 pair is 14.52/14.51; Microsoft announced 14.52 GA/LTS on 16 November 2026.
+complete: the asset audit, comparative GUI benchmark suite, most research spikes, and most
+planned ADRs remain open. The current stable Tier-1 compiler pairs are MSVC 14.52/14.51,
+Clang 23/22, and GCC 16/15. On 6 December, CI run #568 had passed 12/14 jobs with both
+MSVC 14.51 jobs still in progress; Source Quality #494, SBOM #169, and Build Performance #174
+passed on the audited commit. See the 6 December reassessment for complete evidence and limits.
 
 The current repository does **not** yet contain implementations of the native platform layer, RHI,
 renderer, text system, retained UI, standard widgets, professional-app components, host/plugin
 adapters, stable C ABI, language bindings, or release engineering. Those directories are
 architecture placeholders with README files, not functioning modules.
 
-## Task assessment of the supplied snapshot
+## Historical task assessment of the supplied 14 October snapshot
 
-The 272 original task entries comprise the checkbox tasks plus 13 task groups that were
+**Historical baseline only — these counts are not current completion counts.** The 272 original task entries comprise the checkbox tasks plus 13 task groups that were
 previously written as bold prose. Those task groups are now represented in `TODO.md` with
 explicit status markers. Final artifact entries are included in the counts below.
 
