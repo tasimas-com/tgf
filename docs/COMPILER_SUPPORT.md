@@ -1,6 +1,6 @@
 # TGF compiler and source-quality policy
 
-**Policy re-audited: 2026-11-24**
+**Policy re-audited: 2026-12-06**
 
 TGF uses C++20 (`CMAKE_CXX_STANDARD=20`) with language extensions disabled. A compiler
 generation is not considered verified merely because it appears in a policy table: its CI
@@ -8,9 +8,9 @@ job must build the library, showcase, and tests with warnings treated as errors.
 
 | Compiler family | Required current pair | Checked-in CI pair | Status |
 |---|---:|---:|---|
-| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | Configuration aligned; current hosted verification pending |
-| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Hosted matrix verified |
-| GNU GCC | 16.x / 15.x | 16.x / 15.x | Hosted matrix verified |
+| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | 14.52 Debug/Release passed; 14.51 Debug/Release still running in current CI |
+| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Current Debug/Release matrix jobs passed; Source Quality 22/23 passed |
+| GNU GCC | 16.x / 15.x | 16.x / 15.x | Current Debug/Release matrix jobs passed |
 
 Microsoft announced MSVC Build Tools 14.52 as generally available on 2026-11-16 and
 designated it an LTS release. It is available with Visual Studio 2026 18.12 on the Stable
@@ -24,6 +24,12 @@ use the runner's 18.12 Stable channel, request the latest x64/x86 toolset for 14
 References: Microsoft's [14.52 general-availability and LTS announcement (16 November 2026)](https://devblogs.microsoft.com/cppblog/msvc-build-tools-version-14-52-now-generally-available/),
 [Visual Studio 2026 LTSC 18.11 announcement](https://devblogs.microsoft.com/visualstudio/announcing-visual-studio-2026-ltsc-1811/),
 and [Visual Studio 2026 release history](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-history).
+
+## Current hosted verification (2026-12-06)
+
+On audited commit `eba16e4684d32435c4615bc10444ddec07bb1eaf`, [TGF CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) had passed 12/14 jobs when this audit was recorded. The GCC 15/16, LLVM Clang 22/23, AppleClang, and MSVC 14.52 Debug/Release jobs had passed; the two MSVC 14.51 jobs were still in progress. Do not report the full compiler matrix as passed until both finish successfully. [Source Quality run #494](https://github.com/tasimas-com/tgf/actions/runs/47683372373) passed both LLVM 22/23 lanes on the same commit.
+
+The major-generation policy remains current as of this review: MSVC 14.52 is GA/LTS and 14.51 is its preceding supported generation; GCC 16.2 and 15.3 are the latest released supported GCC branches; LLVM 23.1.7 and 22.1.8 are the current two LLVM release lines. The CI policy checks compiler major generations; source-quality jobs use the matching LLVM/IWYU pairs documented above. Recheck upstream release status when refreshing this matrix.
 
 ## Historical hosted Tier-1 verification (2026-10-17)
 
