@@ -29,3 +29,8 @@ from the still-pending GitHub-hosted Actions execution.
 ## Current Phase 0 reassessment — 18 November 2026
 
 [`2026-11-18/PHASE_0_REASSESSMENT.md`](2026-11-18/PHASE_0_REASSESSMENT.md) records the independent re-read of the current `tasimas-com/tgf` code, CMake/test infrastructure, workflows, policy scripts, ADRs, and task requirements. It deliberately does not rely on the prior checkbox states. Its findings supersede earlier status summaries where later implementation or newly current toolchain releases changed the assessment. The original 14 October report and CSV remain immutable historical snapshots.
+
+
+## Current Phase 0 reassessment — 6 December 2026
+
+[`2026-12-06/PHASE_0_REASSESSMENT.md`](2026-12-06/PHASE_0_REASSESSMENT.md) is the current independent task-by-task reassessment. It reviews the current repository source, policy/test infrastructure, workflows, documentation, and hosted evidence without relying on checkbox states. It supersedes the 18 November status assessment where the current tree or newer workflow evidence changes the conclusion. The two MSVC 14.51 jobs in CI run #568 were still in progress at the audit timestamp, so P0.1.3.g and P0.1.4.g remain partial. The 14 October source archive and 18 November report remain historical records.
