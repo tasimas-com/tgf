@@ -144,7 +144,7 @@ def check_repository(root: Path) -> list[str]:
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
         "$_.channelId -eq $InstanceChannelId",
-        '$_.channelUri -notmatch "stable"',
+        '$instanceChannelUri -notmatch "stable"',
         'if ($installationVersion -notmatch "^18\\.12\\.")',
         'if ($instanceChannelUri -notmatch "stable")',
         "$_.isComplete -eq $true",
