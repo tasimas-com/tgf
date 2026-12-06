@@ -10,6 +10,10 @@ param(
 
     [Parameter(Mandatory = $true)]
     [ValidateNotNullOrEmpty()]
+    [string]$InstanceChannelId,
+
+    [Parameter(Mandatory = $true)]
+    [ValidateNotNullOrEmpty()]
     [string]$ChannelId,
 
     [Parameter(Mandatory = $true)]
@@ -39,7 +43,7 @@ $vswhereOutput = $vswhereJson -join [Environment]::NewLine
 $vsInstances = @($vswhereOutput | ConvertFrom-Json)
 $vsInstance = $vsInstances |
     Where-Object {
-        $_.channelId -eq $ChannelId -and
+        $_.channelId -eq $InstanceChannelId -and
         $_.isComplete -eq $true -and
         $_.isLaunchable -eq $true
     } |
@@ -51,18 +55,28 @@ if (-not $vsInstance) {
     foreach ($instance in $vsInstances) {
         Write-Host "  $($instance.installationPath) | $($instance.installationVersion) | $($instance.channelId) | complete=$($instance.isComplete) | launchable=$($instance.isLaunchable)"
     }
-    throw "No complete, launchable Visual Studio instance matches requested channel '$ChannelId'. Refusing to service a different channel."
+    throw "No complete, launchable Visual Studio instance matches installed channel '$InstanceChannelId'. Refusing to service a different instance."
 }
 
 $vsPath = $vsInstance.installationPath
 $installationVersion = $vsInstance.installationVersion
 $productId = $vsInstance.productId
+$instanceChannelId = $vsInstance.channelId
+$instanceChannelUri = $vsInstance.channelUri
+if ($installationVersion -notmatch "^18\.12\.") {
+    throw "Expected Visual Studio 2026 18.12 Stable, found version '$installationVersion'."
+}
+if ($instanceChannelUri -notmatch "stable") {
+    throw "Expected an installed Stable-channel Visual Studio instance, found channel URI '$instanceChannelUri'."
+}
 $toolsetRoot = Join-Path $vsPath "VC\Tools\MSVC"
 
 Write-Host "Selected Visual Studio instance: $vsPath"
 Write-Host "Visual Studio version: $installationVersion"
 Write-Host "Visual Studio product: $productId"
-Write-Host "Requested channel: $ChannelId"
+Write-Host "Installed VS instance channel ID: $instanceChannelId"
+Write-Host "Installed VS instance channel URI: $instanceChannelUri"
+Write-Host "Installer servicing channel ID: $ChannelId"
 Write-Host "MSVC toolsets before provisioning:"
 Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction Stop |
     Sort-Object Name |
@@ -74,7 +88,7 @@ $toolset = Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction Silen
     Select-Object -First 1
 
 if (-not $toolset) {
-    $bootstrapper = Join-Path $env:RUNNER_TEMP "vs_enterprise_18.12.0_stable.exe"
+    $bootstrapper = Join-Path $env:RUNNER_TEMP "vs_enterprise_18.12.1_stable.exe"
     Invoke-WebRequest -Uri $BootstrapperUri -OutFile $bootstrapper
 
     $signature = Get-AuthenticodeSignature -FilePath $bootstrapper
@@ -83,7 +97,8 @@ if (-not $toolset) {
     }
 
     # A single quoted command line is required because the installation path contains spaces.
-    # The fixed 18.12 Stable bootstrapper must modify the matching Stable Visual Studio instance.
+    # The fixed 18.12.1 Stable bootstrapper services the selected 18.12 instance using
+    # Microsoft's documented Visual Studio 2026 Stable channel ID.
     $installerArguments = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart --wait' -f $vsPath, $ChannelId, $ComponentId
     Write-Host "Visual Studio bootstrapper command: $installerArguments"
 
