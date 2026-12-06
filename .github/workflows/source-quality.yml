@@ -22,9 +22,11 @@ jobs:
       matrix:
         include:
           - llvm-version: "22"
+            llvm-release: "22.1.8"
             iwyu-version: "0.26"
             iwyu-commit: "01a091d16b3dedb808db21f32ed3e761737a3691"
           - llvm-version: "23"
+            llvm-release: "23.1.7"
             iwyu-version: "0.27"
             iwyu-commit: "c9cbc836a1af631610266c53cf1671b1671a0fdc"
 
@@ -68,13 +70,19 @@ jobs:
         env:
           LLVM_VERSION: ${{ matrix.llvm-version }}
           IWYU_VERSION: ${{ matrix.iwyu-version }}
+          EXPECTED_LLVM_RELEASE: ${{ matrix.llvm-release }}
         run: |
           set -euo pipefail
-          clang++-"$LLVM_VERSION" --version
-          clang-format-"$LLVM_VERSION" --version
-          clang-tidy-"$LLVM_VERSION" --version
-          clang-format-"$LLVM_VERSION" --version | head -n 1 | grep -Eq "version ${LLVM_VERSION}([.[:space:]]|$)"
-          clang-tidy-"$LLVM_VERSION" --version | head -n 1 | grep -Eq "version ${LLVM_VERSION}([.[:space:]]|$)"
+          clang++-"$LLVM_VERSION" --version | tee "$RUNNER_TEMP/clang-version.txt"
+          clang-format-"$LLVM_VERSION" --version | tee "$RUNNER_TEMP/clang-format-version.txt"
+          clang-tidy-"$LLVM_VERSION" --version | tee "$RUNNER_TEMP/clang-tidy-version.txt"
+          for version_file in             "$RUNNER_TEMP/clang-version.txt"             "$RUNNER_TEMP/clang-format-version.txt"             "$RUNNER_TEMP/clang-tidy-version.txt"; do
+            if ! grep -Fq "$EXPECTED_LLVM_RELEASE" "$version_file"; then
+              echo "Expected LLVM/Clang $EXPECTED_LLVM_RELEASE in $version_file" >&2
+              exit 1
+            fi
+          done
+          echo "Verified LLVM/Clang release: $EXPECTED_LLVM_RELEASE"
           echo "Required IWYU release: $IWYU_VERSION (paired with LLVM/Clang $LLVM_VERSION)"
 
       - name: Enforce clang-format
