@@ -44,3 +44,8 @@ passed all 14 configured jobs. The registry describes TGF's direct repository de
 vendored material; it is not a recursive inventory of transitive components inside GitHub Actions,
 hosted runner images, operating-system packages, or compiler/Python installations. The accepted
 decision record is [ADR-0016](adr/0016-third-party-dependencies-and-sbom.md).
+
+
+## Current verification — 6 December 2026
+
+The [TGF SBOM run #169](https://github.com/tasimas-com/tgf/actions/runs/47683372349) passed on audited commit `eba16e4684d32435c4615bc10444ddec07bb1eaf`. The same commit's [TGF CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) had passed 12/14 jobs at the audit timestamp, with both MSVC 14.51 jobs still in progress. The SBOM claim remains limited to the direct repository dependency registry and its documented exclusions; it is not a recursive inventory of hosted images or transitive upstream Action contents.
