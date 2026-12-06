@@ -132,8 +132,10 @@ def check_repository(root: Path) -> list[str]:
     installer, error = read_text(root, "tools/install_msvc_toolset.ps1")
     if error:
         return errors + [error]
-    if "VisualStudio.18.Release" not in (ci or ""):
-        errors.append("ci.yml must pass the matching Visual Studio 18.12 Stable channel to both MSVC installer calls")
+    if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
+        errors.append("ci.yml must select the existing Visual Studio 18.12 instance by its vswhere channel ID")
+    if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
+        errors.append("ci.yml must service the selected instance using Microsoft's Visual Studio 2026 Stable channel ID")
     version_filter = 'Where-Object { $_.Name -like "$ToolsetVersion.*" }'
     if installer.count(version_filter) < 2:
         errors.append("tools/install_msvc_toolset.ps1 must check the exact requested toolset before and after installation")
@@ -141,7 +143,10 @@ def check_repository(root: Path) -> list[str]:
         "[Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)",
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
-        "$_.channelId -eq $ChannelId",
+        "$_.channelId -eq $InstanceChannelId",
+        '$_.channelUri -notmatch "stable"',
+        'if ($installationVersion -notmatch "^18\\.12\\.")',
+        'if ($instanceChannelUri -notmatch "stable")',
         "$_.isComplete -eq $true",
         "$_.isLaunchable -eq $true",
         "'modify --installPath \"{0}\" --channelId \"{1}\" --add \"{2}\" --quiet --norestart --wait'",
