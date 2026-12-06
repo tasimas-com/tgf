@@ -10,7 +10,7 @@ the master plan (P0.1.1). When work starts, copy the shape of `core/`:
 target exported as `TGF::...`.
 
 
-## Independent status check — 2026-11-18
+## Independent status check — 2026-12-06
 
 The P0.3 benchmark harness remains **not started**. The current `samples/showcase/bench_core.cpp`
 contains eight console microbenchmarks, but its source comment explicitly describes them as
@@ -23,4 +23,7 @@ noise-floor/statistical method, reference-hardware tier matrix, persistent compa
 store, dashboard, regression gate, or published fairness-qualified baseline report currently
 exists here. The build-time/header-cost workflow in `docs/BUILD_PERFORMANCE.md` measures compiler
 work, not runtime GUI performance, and must not be counted as P0.3 completion evidence. See the
-[Phase 0 reassessment](../docs/audit/2026-11-18/PHASE_0_REASSESSMENT.md).
+[Phase 0 reassessment](../docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md).
+
+
+The 6 December reassessment rechecked this boundary: P0.3 remains partial/not started. Core smoke benchmarks, clean/incremental compiler build timing, and per-header compile-cost reports are distinct from the planned cross-framework GUI benchmark suite. No Tier-A competitor baseline, visual-equivalence fixture, statistical noise-floor method, persistent comparative store, or regression dashboard is claimed.
