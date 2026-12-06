@@ -63,6 +63,9 @@ $installationVersion = $vsInstance.installationVersion
 $productId = $vsInstance.productId
 $instanceChannelId = $vsInstance.channelId
 $instanceChannelUri = $vsInstance.channelUri
+if ($ChannelId -ne $instanceChannelId) {
+    throw "Installer servicing channel ID '$ChannelId' does not match selected Visual Studio instance channel ID '$instanceChannelId'."
+}
 if ($installationVersion -notmatch "^18\.12\.") {
     throw "Expected Visual Studio 2026 18.12 Stable, found version '$installationVersion'."
 }
@@ -97,8 +100,8 @@ if (-not $toolset) {
     }
 
     # A single quoted command line is required because the installation path contains spaces.
-    # The fixed 18.12.1 Stable bootstrapper services the selected 18.12 instance using
-    # Microsoft's documented Visual Studio 2026 Stable channel ID.
+    # The servicing operation must use the exact channel ID reported by vswhere for this instance.
+    # The channel URI is separately verified to be Stable above.
     $installerArguments = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart --wait' -f $vsPath, $ChannelId, $ComponentId
     Write-Host "Visual Studio bootstrapper command: $installerArguments"
 
