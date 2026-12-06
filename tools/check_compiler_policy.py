@@ -134,8 +134,8 @@ def check_repository(root: Path) -> list[str]:
         return errors + [error]
     if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
         errors.append("ci.yml must select the existing Visual Studio 18.12 instance by its vswhere channel ID")
-    if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
-        errors.append("ci.yml must service the selected instance using Microsoft's Visual Studio 2026 Stable channel ID")
+    if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
+        errors.append("ci.yml must pass the exact vswhere instance channel ID to Visual Studio servicing")
     if "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe" not in (ci or ""):
         errors.append("ci.yml must use the fixed Visual Studio 18.12.1 Stable Enterprise bootstrapper")
     version_filter = 'Where-Object { $_.Name -like "$ToolsetVersion.*" }'
@@ -146,6 +146,7 @@ def check_repository(root: Path) -> list[str]:
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
         "$_.channelId -eq $InstanceChannelId",
+        'if ($ChannelId -ne $instanceChannelId)',
         '$instanceChannelUri -notmatch "stable"',
         'if ($installationVersion -notmatch "^18\\.12\\.")',
         'if ($instanceChannelUri -notmatch "stable")',
