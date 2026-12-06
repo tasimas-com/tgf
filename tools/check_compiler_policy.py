@@ -136,6 +136,8 @@ def check_repository(root: Path) -> list[str]:
         errors.append("ci.yml must select the existing Visual Studio 18.12 instance by its vswhere channel ID")
     if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
         errors.append("ci.yml must service the selected instance using Microsoft's Visual Studio 2026 Stable channel ID")
+    if "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe" not in (ci or ""):
+        errors.append("ci.yml must use the fixed Visual Studio 18.12.1 Stable Enterprise bootstrapper")
     version_filter = 'Where-Object { $_.Name -like "$ToolsetVersion.*" }'
     if installer.count(version_filter) < 2:
         errors.append("tools/install_msvc_toolset.ps1 must check the exact requested toolset before and after installation")
