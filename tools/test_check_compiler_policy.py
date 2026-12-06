@@ -126,8 +126,8 @@ class CompilerPolicyTests(unittest.TestCase):
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            'modify --installPath "{0}" --add "{1}"',
-            "modify --installPath {0} --add {1}",
+            'modify --installPath "{0}" --channelId "{1}" --add "{2}"',
+            "modify --installPath {0} --channelId {1} --add {2}",
             1,
         )
         path.write_text(text, encoding="utf-8")
