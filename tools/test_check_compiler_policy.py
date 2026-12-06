@@ -130,6 +130,14 @@ class CompilerPolicyTests(unittest.TestCase):
         errors = check_repository(self.root)
         self.assertTrue(any("every matrix job" in error for error in errors))
 
+    def test_source_quality_must_verify_latest_llvm_patch_releases(self) -> None:
+        path = self.root / ".github/workflows/source-quality.yml"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace('llvm-release: "23.1.7"', 'llvm-release: "23.1.6"', 1)
+        path.write_text(text, encoding="utf-8")
+        errors = check_repository(self.root)
+        self.assertTrue(any('llvm-release: "23.1.7"' in error for error in errors))
+
     def test_clang_analysis_must_keep_both_llvm_generations(self) -> None:
         path = self.root / ".github/workflows/source-quality.yml"
         text = path.read_text(encoding="utf-8")
