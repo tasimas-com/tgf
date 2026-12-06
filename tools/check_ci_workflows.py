@@ -42,7 +42,10 @@ def main() -> int:
         "[Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)",
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
-        "$_.channelId -eq $ChannelId",
+        "$_.channelId -eq $InstanceChannelId",
+        '$_.channelUri -notmatch "stable"',
+        'if ($installationVersion -notmatch "^18\\.12\\.")',
+        'if ($instanceChannelUri -notmatch "stable")',
         "$_.isComplete -eq $true",
         "$_.isLaunchable -eq $true",
         "'modify --installPath \"{0}\" --channelId \"{1}\" --add \"{2}\" --quiet --norestart --wait'",
@@ -244,8 +247,12 @@ def main() -> int:
             msvc_51 = steps_by_name.get("Install MSVC 14.51 if missing", {})
             if "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64" not in msvc_51.get("run", ""):
                 errors.append("ci.yml: MSVC 14.51 must request its explicit x64/x86 component")
-            if "VisualStudio.18.Release" not in (ci or ""):
-                errors.append("ci.yml: both MSVC installers must target the matching Visual Studio 18.12 Stable channel")
+            if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
+                errors.append("ci.yml: MSVC jobs must select the installed VS instance by its vswhere channel ID")
+            if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
+                errors.append("ci.yml: MSVC installer must use the documented VisualStudio.18.Stable servicing channel")
+            if "vs_enterprise_18.12.1_stable.exe" not in msvc_installer:
+                errors.append("ci.yml: MSVC installer must use the fixed Visual Studio 18.12.1 Stable bootstrapper")
 
             msvc_setup = steps_by_name.get("Set up MSVC developer environment", {})
             if msvc_setup.get("uses") != "ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756":
@@ -287,7 +294,7 @@ def main() -> int:
         return 1
 
     print("PASS: CI matrix defines the complete two-generation MSVC, Clang, and GCC Tier-1 matrix plus AppleClang compatibility")
-    print("PASS: MSVC 14.52/14.51 are explicitly selected and verified; GCC/Clang/MSVC compiler versions are asserted")
+    print("PASS: MSVC 14.52/14.51 are explicitly selected and verified on VS 18.12 Stable; GCC/Clang/MSVC compiler versions are asserted")
     print("PASS: all compiler targets run Debug and Release with warnings-as-errors, incremental caching, and CTest artifacts")
     if yaml is not None:
         print("PASS: YAML structure, seven compiler targets, pinned toolsets, and installation conditions verified")
