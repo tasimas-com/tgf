@@ -99,12 +99,12 @@ class CompilerPolicyTests(unittest.TestCase):
         path = self.root / ".github/workflows/ci.yml"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            '-ChannelId "VisualStudio.18.Release"',
+            '-ChannelId "VisualStudio.18.Stable"',
             '-ChannelId "VisualStudio.18.Preview"',
         )
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
-        self.assertTrue(any("vswhere instance channel ID" in error for error in errors))
+        self.assertTrue(any("documented Visual Studio 2026 Stable servicing channel ID" in error for error in errors))
 
     def test_msvc_installer_must_select_the_requested_visual_studio_channel(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
@@ -114,20 +114,24 @@ class CompilerPolicyTests(unittest.TestCase):
         errors = check_repository(self.root)
         self.assertTrue(any("$_.channelId -eq $InstanceChannelId" in error for error in errors))
 
-    def test_msvc_servicing_channel_must_match_selected_instance(self) -> None:
+    def test_msvc_servicing_channel_must_be_visual_studio_2026_stable(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
-        text = text.replace('if ($ChannelId -ne $instanceChannelId)', 'if ($ChannelId -eq $instanceChannelId)', 1)
+        text = text.replace(
+            'if ($ChannelId -ne "VisualStudio.18.Stable")',
+            'if ($ChannelId -ne "VisualStudio.18.Release")',
+            1,
+        )
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
-        self.assertTrue(any('if ($ChannelId -ne $instanceChannelId)' in error for error in errors))
+        self.assertTrue(any("VisualStudio.18.Stable" in error for error in errors))
 
     def test_msvc_installer_command_must_preserve_quoted_install_path(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            'modify --installPath "{0}" --config "{1}" --quiet --norestart',
-            "modify --installPath {0} --config {1} --quiet --norestart",
+            'modify --installPath "{0}" --channelId "{1}" --config "{2}" --quiet --norestart',
+            "modify --installPath {0} --channelId {1} --config {2} --quiet --norestart",
             1,
         )
         path.write_text(text, encoding="utf-8")

@@ -17,9 +17,10 @@ designated it an LTS release. It is available with Visual Studio 2026 18.12 on t
 channel and Visual Studio 2026 LTSC 18.11. The GitHub `windows-2025` runner uses the
 18.12.0 Stable channel; the helper explicitly selects that same instance before servicing.
 MSVC 14.51 remains the preceding Standard-support
-generation. TGF's stable Tier-1 release gate therefore uses 14.52/14.51. The Windows CI jobs
-use the runner's 18.12 Stable channel, request the latest x64/x86 toolset for 14.52 and the explicit
-14.51 component, then verify the actual `cl.exe` version and `VCToolsVersion` before building.
+generation. TGF's stable Tier-1 release gate therefore uses 14.52/14.51. The Windows CI jobs select the runner's Visual Studio 18.12 instance using the `vswhere` instance ID,
+then service the Stable feed using Microsoft's `VisualStudio.18.Stable` channel ID. They request the
+latest x64/x86 toolset for 14.52 and the explicit 14.51 component, then verify the actual `cl.exe`
+version and `VCToolsVersion` before building.
 
 References: Microsoft's [14.52 general-availability and LTS announcement (16 November 2026)](https://devblogs.microsoft.com/cppblog/msvc-build-tools-version-14-52-now-generally-available/),
 [Visual Studio 2026 LTSC 18.11 announcement](https://devblogs.microsoft.com/visualstudio/announcing-visual-studio-2026-ltsc-1811/),

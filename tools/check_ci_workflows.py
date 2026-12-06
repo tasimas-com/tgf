@@ -43,7 +43,7 @@ def main() -> int:
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
         "$_.channelId -eq $InstanceChannelId",
-        'if ($ChannelId -ne $instanceChannelId)',
+        'if ($ChannelId -ne "VisualStudio.18.Stable")',
         '$instanceChannelUri -notmatch "stable"',
         'if ($installationVersion -notmatch "^18\\.12\\.")',
         'if ($instanceChannelUri -notmatch "stable")',
@@ -52,7 +52,7 @@ def main() -> int:
         '$installerConfigPath = Join-Path $env:RUNNER_TEMP ("tgf-msvc-{0}.vsconfig" -f $ToolsetVersion)',
         'components = @($ComponentId)',
         "ConvertTo-Json -Depth 4",
-        'modify --installPath "{0}" --config "{1}" --quiet --norestart',
+        'modify --installPath "{0}" --channelId "{1}" --config "{2}" --quiet --norestart',
         "modify --installPath",
         '$setupExe = Join-Path $installerRoot "setup.exe"',
         "Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru",
@@ -255,8 +255,8 @@ def main() -> int:
                 errors.append("ci.yml: MSVC 14.51 must request its explicit x64/x86 component")
             if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
                 errors.append("ci.yml: MSVC jobs must select the installed VS instance by its vswhere channel ID")
-            if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
-                errors.append("ci.yml: MSVC installer must pass the vswhere-reported instance channel ID")
+            if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
+                errors.append("ci.yml: MSVC installer must pass the documented Visual Studio 2026 Stable servicing channel ID")
             if "-BootstrapperUri" in (ci or ""):
                 errors.append("ci.yml: MSVC jobs must modify the selected Visual Studio instance, not download a second bootstrapper")
             if "-BootstrapperUri" in msvc_installer or '$setupExe = Join-Path $installerRoot "setup.exe"' not in msvc_installer:

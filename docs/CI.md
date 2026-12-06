@@ -273,7 +273,7 @@ The project publishes Apache-2.0 in the repository-root `LICENSE` and scope/attr
 
 ## MSVC preview versus stable Tier-1 policy (reviewed 2026-11-23)
 
-The 23 November preview interpretation was superseded on 24 November after rechecking Microsoft's 16 November 14.52 GA/LTS announcement. The required MSVC Tier-1 pair is 14.52/14.51. The hosted `windows-2025` image reports Visual Studio 18.12.12405.243 on `VisualStudio.18.Release`; the shared installer selects that exact channel, verifies the Microsoft bootstrapper signature, and fails closed unless it finds the requested toolset directory.
+The 23 November preview interpretation was superseded on 24 November after rechecking Microsoft's 16 November 14.52 GA/LTS announcement. The required MSVC Tier-1 pair is 14.52/14.51. The hosted `windows-2025` image reports Visual Studio 18.12.12412.261; `vswhere` exposes the instance as `VisualStudio.18.Release`, while its channel URI and setup-engine branch are Stable. The shared installer selects that exact instance, verifies the Stable channel URI and the Microsoft signature on `setup.exe`, and invokes servicing with the documented `VisualStudio.18.Stable` channel ID. It fails closed unless it finds the requested toolset directory. The old `VisualStudio.18.Release` servicing ID caused setup.exe to return `NoUpdate` without installing 14.51.
 
 
 ## MSVC 14.52/14.51 stable compiler matrix (reviewed 2026-11-24)

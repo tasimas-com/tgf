@@ -127,7 +127,7 @@ jobs:
             -ToolsetVersion "14.52" `
             -ComponentId "Microsoft.VisualStudio.Component.VC.Tools.x86.x64" `
             -InstanceChannelId "VisualStudio.18.Release" `
-            -ChannelId "VisualStudio.18.Release"
+            -ChannelId "VisualStudio.18.Stable"
 
       - name: Install MSVC 14.51 if missing
         if: matrix.target.compiler-key == 'msvc-14.51'
@@ -137,7 +137,7 @@ jobs:
             -ToolsetVersion "14.51" `
             -ComponentId "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64" `
             -InstanceChannelId "VisualStudio.18.Release" `
-            -ChannelId "VisualStudio.18.Release"
+            -ChannelId "VisualStudio.18.Stable"
 
       - name: Set up MSVC developer environment
         if: runner.os == 'Windows'

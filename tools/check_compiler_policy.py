@@ -134,11 +134,11 @@ def check_repository(root: Path) -> list[str]:
         return errors + [error]
     if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
         errors.append("ci.yml must select the existing Visual Studio 18.12 instance by its vswhere channel ID")
-    if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
-        errors.append("ci.yml must pass the vswhere instance channel ID to the installer helper for validation")
+    if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
+        errors.append("ci.yml must pass the documented Visual Studio 2026 Stable servicing channel ID")
     if "-BootstrapperUri" in (ci or ""):
         errors.append("ci.yml must use the installed Visual Studio setup.exe, not a separate bootstrapper")
-    required_modify_command = 'modify --installPath "{0}" --config "{1}" --quiet --norestart'
+    required_modify_command = 'modify --installPath "{0}" --channelId "{1}" --config "{2}" --quiet --norestart'
     if required_modify_command not in (installer or ""):
         errors.append("MSVC servicing must import a component-specific .vsconfig into the selected Visual Studio instance")
     if 'components = @($ComponentId)' not in (installer or ""):
@@ -151,7 +151,7 @@ def check_repository(root: Path) -> list[str]:
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
         "$_.channelId -eq $InstanceChannelId",
-        'if ($ChannelId -ne $instanceChannelId)',
+        'if ($ChannelId -ne "VisualStudio.18.Stable")',
         '$instanceChannelUri -notmatch "stable"',
         'if ($installationVersion -notmatch "^18\\.12\\.")',
         'if ($instanceChannelUri -notmatch "stable")',
@@ -163,7 +163,7 @@ def check_repository(root: Path) -> list[str]:
         'components = @($ComponentId)',
         "ConvertTo-Json -Depth 4",
         "Set-Content -LiteralPath $installerConfigPath -Encoding utf8",
-        'modify --installPath "{0}" --config "{1}" --quiet --norestart',
+        'modify --installPath "{0}" --channelId "{1}" --config "{2}" --quiet --norestart',
         "Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru",
         "Get-AuthenticodeSignature",
         '$signature.Status -ne "Valid"',

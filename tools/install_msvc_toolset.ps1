@@ -59,8 +59,12 @@ $installationVersion = $vsInstance.installationVersion
 $productId = $vsInstance.productId
 $instanceChannelId = $vsInstance.channelId
 $instanceChannelUri = $vsInstance.channelUri
-if ($ChannelId -ne $instanceChannelId) {
-    throw "Installer servicing channel ID '$ChannelId' does not match selected Visual Studio instance channel ID '$instanceChannelId'."
+# On windows-2025, vswhere currently reports the installed instance ID as
+# VisualStudio.18.Release even though its channel URI and setup-engine branch are Stable.
+# The Visual Studio 2026 Stable servicing channel ID documented by Microsoft is
+# VisualStudio.18.Stable; use that ID to resolve the servicing feed.
+if ($ChannelId -ne "VisualStudio.18.Stable") {
+    throw "Installer servicing channel ID '$ChannelId' must be VisualStudio.18.Stable for the verified Stable channel."
 }
 if ($installationVersion -notmatch "^18\.12\.") {
     throw "Expected Visual Studio 2026 18.12 Stable, found version '$installationVersion'."
@@ -75,7 +79,8 @@ Write-Host "Visual Studio version: $installationVersion"
 Write-Host "Visual Studio product: $productId"
 Write-Host "Installed VS instance channel ID: $instanceChannelId"
 Write-Host "Installed VS instance channel URI: $instanceChannelUri"
-Write-Host "Validated Visual Studio instance channel ID: $ChannelId"
+Write-Host "Visual Studio instance channel ID (vswhere): $instanceChannelId"
+Write-Host "Visual Studio servicing channel ID: $ChannelId"
 Write-Host "MSVC toolsets before provisioning:"
 Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction Stop |
     Sort-Object Name |
@@ -113,7 +118,7 @@ if (-not $toolset) {
     Get-Content -LiteralPath $installerConfigPath
 
     # Start-Process -Wait waits for the installed setup.exe to complete.
-    $installerArguments = 'modify --installPath "{0}" --config "{1}" --quiet --norestart' -f $vsPath, $installerConfigPath
+    $installerArguments = 'modify --installPath "{0}" --channelId "{1}" --config "{2}" --quiet --norestart' -f $vsPath, $ChannelId, $installerConfigPath
     Write-Host "Visual Studio setup.exe command: $installerArguments"
 
     $installerProcess = Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru
