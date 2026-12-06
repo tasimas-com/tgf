@@ -89,3 +89,8 @@ The measurement contract is encoded in cmake/build-performance-budgets.json and 
 CTest. The master plan associates the build-time policy with ADR-0015; the standalone ADR
 record is still part of P0.5's ADR-writing work. Material changes to the measurement method or
 budgets should therefore be documented with the ADR-0015 decision when that record is written.
+
+
+## Current hosted verification — 6 December 2026
+
+The dedicated [TGF Build Performance run #174](https://github.com/tasimas-com/tgf/actions/runs/47683372297) passed on audited commit `eba16e4684d32435c4615bc10444ddec07bb1eaf`. The same commit's [TGF CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) was still in progress at 12/14 successful jobs when the Phase 0 reassessment was recorded. This confirms the build-time/header-cost workflow result only; it does not satisfy P0.3's runtime GUI competitor benchmark requirements.
