@@ -75,17 +75,17 @@ class CompilerPolicyTests(unittest.TestCase):
         errors = check_repository(self.root)
         self.assertTrue(any("exactly seven unique targets" in error for error in errors))
 
-    def test_msvc_servicing_must_pass_the_verified_channel_id(self) -> None:
+    def test_msvc_vsconfig_must_contain_the_exact_requested_component(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            'modify --installPath "{0}" --channelId "{1}" --add "{2}"',
-            'modify --installPath "{0}" --channelId "{2}" --add "{1}"',
+            "components = @($ComponentId)",
+            'components = @("Microsoft.VisualStudio.Component.VC.Tools.x86.x64")',
             1,
         )
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
-        self.assertTrue(any("must pass the verified Visual Studio instance channel ID" in error for error in errors))
+        self.assertTrue(any("must contain only the exact requested component" in error for error in errors))
 
     def test_installer_must_use_the_runner_local_setup_exe(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
@@ -126,8 +126,8 @@ class CompilerPolicyTests(unittest.TestCase):
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            'modify --installPath "{0}" --channelId "{1}" --add "{2}"',
-            "modify --installPath {0} --channelId {1} --add {2}",
+            'modify --installPath "{0}" --config "{1}" --quiet --norestart',
+            "modify --installPath {0} --config {1} --quiet --norestart",
             1,
         )
         path.write_text(text, encoding="utf-8")

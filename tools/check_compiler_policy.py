@@ -138,9 +138,11 @@ def check_repository(root: Path) -> list[str]:
         errors.append("ci.yml must pass the vswhere instance channel ID to the installer helper for validation")
     if "-BootstrapperUri" in (ci or ""):
         errors.append("ci.yml must use the installed Visual Studio setup.exe, not a separate bootstrapper")
-    required_modify_command = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart'
+    required_modify_command = 'modify --installPath "{0}" --config "{1}" --quiet --norestart'
     if required_modify_command not in (installer or ""):
-        errors.append("MSVC servicing must pass the verified Visual Studio instance channel ID to setup.exe modify")
+        errors.append("MSVC servicing must import a component-specific .vsconfig into the selected Visual Studio instance")
+    if 'components = @($ComponentId)' not in (installer or ""):
+        errors.append("MSVC .vsconfig must contain only the exact requested component")
     version_filter = 'Where-Object { $_.Name -like "$ToolsetVersion.*" }'
     if installer.count(version_filter) < 2:
         errors.append("tools/install_msvc_toolset.ps1 must check the exact requested toolset before and after installation")
@@ -157,7 +159,11 @@ def check_repository(root: Path) -> list[str]:
         "$_.isLaunchable -eq $true",
         '$setupExe = Join-Path $installerRoot "setup.exe"',
         "modify --installPath",
-        'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart',
+        '$installerConfigPath = Join-Path $env:RUNNER_TEMP ("tgf-msvc-{0}.vsconfig" -f $ToolsetVersion)',
+        'components = @($ComponentId)',
+        "ConvertTo-Json -Depth 4",
+        "Set-Content -LiteralPath $installerConfigPath -Encoding utf8",
+        'modify --installPath "{0}" --config "{1}" --quiet --norestart',
         "Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru",
         "Get-AuthenticodeSignature",
         '$signature.Status -ne "Valid"',

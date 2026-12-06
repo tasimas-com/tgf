@@ -75,7 +75,7 @@ Write-Host "Visual Studio version: $installationVersion"
 Write-Host "Visual Studio product: $productId"
 Write-Host "Installed VS instance channel ID: $instanceChannelId"
 Write-Host "Installed VS instance channel URI: $instanceChannelUri"
-Write-Host "Installer servicing channel ID: $ChannelId"
+Write-Host "Validated Visual Studio instance channel ID: $ChannelId"
 Write-Host "MSVC toolsets before provisioning:"
 Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction Stop |
     Sort-Object Name |
@@ -87,8 +87,9 @@ $toolset = Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction Silen
     Select-Object -First 1
 
 if (-not $toolset) {
-    # The runner already has Visual Studio Installer. Modify the selected instance in place.
-    # Its Stable channel was selected and validated above; do not override the servicing channel.
+    # Import a one-component .vsconfig into the selected existing instance. This is the
+    # documented Visual Studio Installer path for adding components to an installation.
+    # The selected Visual Studio instance and its Stable channel were verified above.
     $setupExe = Join-Path $installerRoot "setup.exe"
     if (-not (Test-Path -LiteralPath $setupExe -PathType Leaf)) {
         throw "Visual Studio setup.exe was not found at '$setupExe'."
@@ -99,9 +100,20 @@ if (-not $toolset) {
         throw "The installed Visual Studio setup.exe does not have a valid Microsoft Authenticode signature."
     }
 
-    # setup.exe is the installed client and uses the channel already bound to the selected instance.
-    # Start-Process -Wait is used; the bootstrapper-only --wait argument is not passed.
-    $installerArguments = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart' -f $vsPath, $ChannelId, $ComponentId
+    # Visual Studio documents --config with setup.exe modify for adding components to
+    # an existing instance. Keep the config minimal: only the exact requested toolset.
+    $installerConfigPath = Join-Path $env:RUNNER_TEMP ("tgf-msvc-{0}.vsconfig" -f $ToolsetVersion)
+    $installerConfig = @{
+        version = "1.0"
+        components = @($ComponentId)
+    }
+    $installerConfig | ConvertTo-Json -Depth 4 |
+        Set-Content -LiteralPath $installerConfigPath -Encoding utf8
+    Write-Host "Visual Studio component configuration: $installerConfigPath"
+    Get-Content -LiteralPath $installerConfigPath
+
+    # Start-Process -Wait waits for the installed setup.exe to complete.
+    $installerArguments = 'modify --installPath "{0}" --config "{1}" --quiet --norestart' -f $vsPath, $installerConfigPath
     Write-Host "Visual Studio setup.exe command: $installerArguments"
 
     $installerProcess = Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru
