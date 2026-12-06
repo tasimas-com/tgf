@@ -43,6 +43,7 @@ def main() -> int:
         "-all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -format json",
         "ConvertFrom-Json",
         "$_.channelId -eq $InstanceChannelId",
+        'if ($ChannelId -ne $instanceChannelId)',
         '$instanceChannelUri -notmatch "stable"',
         'if ($installationVersion -notmatch "^18\\.12\\.")',
         'if ($instanceChannelUri -notmatch "stable")',
@@ -249,8 +250,8 @@ def main() -> int:
                 errors.append("ci.yml: MSVC 14.51 must request its explicit x64/x86 component")
             if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
                 errors.append("ci.yml: MSVC jobs must select the installed VS instance by its vswhere channel ID")
-            if '-ChannelId "VisualStudio.18.Stable"' not in (ci or ""):
-                errors.append("ci.yml: MSVC installer must use the documented VisualStudio.18.Stable servicing channel")
+            if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
+                errors.append("ci.yml: MSVC installer must pass the vswhere-reported instance channel ID")
             if "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe" not in (ci or ""):
                 errors.append("ci.yml: MSVC jobs must pin the fixed 18.12.1 Stable Enterprise bootstrapper URL")
             if "vs_enterprise_18.12.1_stable.exe" not in msvc_installer:
