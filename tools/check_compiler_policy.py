@@ -201,7 +201,9 @@ def check_repository(root: Path) -> list[str]:
         return errors + [error]
     for marker in (
         'llvm-version: "22"', 'llvm-version: "23"',
+        'llvm-release: "22.1.8"', 'llvm-release: "23.1.7"',
         'iwyu-version: "0.26"', 'iwyu-version: "0.27"',
+        "EXPECTED_LLVM_RELEASE", 'grep -Fq "$EXPECTED_LLVM_RELEASE"',
         "TGF_ENABLE_CLANG_TIDY=ON", "TGF_ENABLE_IWYU=ON",
         "TGF_WARNINGS_AS_ERRORS=ON", "tools/check_format.py",
     ):
