@@ -49,7 +49,6 @@ def main() -> int:
         'if ($instanceChannelUri -notmatch "stable")',
         "$_.isComplete -eq $true",
         "$_.isLaunchable -eq $true",
-        "Start-Process -FilePath $bootstrapper -ArgumentList $installerArguments -Wait -PassThru",
         "modify --installPath",
         '--add "{1}" --quiet --norestart',
         '$setupExe = Join-Path $installerRoot "setup.exe"',
