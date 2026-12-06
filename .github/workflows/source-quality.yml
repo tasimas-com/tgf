@@ -76,7 +76,10 @@ jobs:
           clang++-"$LLVM_VERSION" --version | tee "$RUNNER_TEMP/clang-version.txt"
           clang-format-"$LLVM_VERSION" --version | tee "$RUNNER_TEMP/clang-format-version.txt"
           clang-tidy-"$LLVM_VERSION" --version | tee "$RUNNER_TEMP/clang-tidy-version.txt"
-          for version_file in             "$RUNNER_TEMP/clang-version.txt"             "$RUNNER_TEMP/clang-format-version.txt"             "$RUNNER_TEMP/clang-tidy-version.txt"; do
+          for version_file in \
+            "$RUNNER_TEMP/clang-version.txt" \
+            "$RUNNER_TEMP/clang-format-version.txt" \
+            "$RUNNER_TEMP/clang-tidy-version.txt"; do
             if ! grep -Fq "$EXPECTED_LLVM_RELEASE" "$version_file"; then
               echo "Expected LLVM/Clang $EXPECTED_LLVM_RELEASE in $version_file" >&2
               exit 1
