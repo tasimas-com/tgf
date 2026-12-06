@@ -17,10 +17,7 @@ framework. Core memory diagnostics include subsystem tags, per-tag budgets, live
 accounting and snapshot leak deltas for allocations routed through TGF. The Phase 0
 infrastructure now includes CMake preset and dependency-DAG gates, contributor governance,
 Apache-2.0 licensing, third-party provenance/SBOM generation, and clean/incremental build and
-public-header cost tracking. On 2026-12-06, current hosted CI run #568 passed 12/14 jobs;
-the two MSVC 14.51 jobs were still in progress at audit time. Source Quality run #494 passed
-2/2 LLVM jobs, SBOM run #169 passed, and Build Performance run #174 passed on the same audited
-commit. The stable Tier-1 compiler pairs are MSVC 14.52/14.51, Clang 23/22, and GCC 16/15.
+public-header cost tracking. On 2026-12-06, CI run #568 was cancelled after 12/14 jobs had passed when documentation commits triggered replacement workflows. Replacement CI run #579 on commit `0fc2cd1c3e23ccce19efe35833fccf0b6f9f2f8b` reached 12/14 successes; the two MSVC 14.51 jobs remained in progress. Source Quality run #505 was still in progress, while SBOM run #180 and Build Performance run #185 passed. The stable Tier-1 compiler pairs are MSVC 14.52/14.51, Clang 23/22, and GCC 16/15.
 Phase 0 remains open: the asset inventory, comparative GUI benchmark suite, most research
 spikes, and most planned ADRs are incomplete. Phase 1 remains blocked. See the
 [6 December Phase 0 reassessment](docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md), which records

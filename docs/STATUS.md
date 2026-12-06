@@ -14,9 +14,7 @@ console showcase, CMake packaging for `TGF::Core`, and the repository's build, d
 compiler, licensing/SBOM, source-quality, and measurement policy tooling. Phase 0 is not
 complete: the asset audit, comparative GUI benchmark suite, most research spikes, and most
 planned ADRs remain open. The current stable Tier-1 compiler pairs are MSVC 14.52/14.51,
-Clang 23/22, and GCC 16/15. On 6 December, CI run #568 had passed 12/14 jobs with both
-MSVC 14.51 jobs still in progress; Source Quality #494, SBOM #169, and Build Performance #174
-passed on the audited commit. See the 6 December reassessment for complete evidence and limits.
+Clang 23/22, and GCC 16/15. On 6 December, CI run #568 was cancelled after 12/14 successful jobs when newer documentation commits triggered replacement workflows. Replacement CI run #579 reached 12/14 successes, with both MSVC 14.51 jobs still in progress; Source Quality #505 was pending, while SBOM #180 and Build Performance #185 passed. See the 6 December reassessment and Revision 35 of TODO.md for exact evidence and limits.
 
 The current repository does **not** yet contain implementations of the native platform layer, RHI,
 renderer, text system, retained UI, standard widgets, professional-app components, host/plugin
@@ -157,10 +155,7 @@ Historical Revision 9 core verification (before the Revision 10 Phase 0 tooling 
 - Revision 7 tests continue to verify external allocator tracking, scoped shutdown reports, and 1,000 warmed steady-state iterations with zero allocations.
 
 
-**Not verified in the current project state:** successful full hosted execution of the current MSVC 14.52/14.51 matrix, ARM,
-native Wayland/X11 windows, real GPU APIs/drivers, and a dedicated physical pinned-frequency
-benchmark host. Native Windows and macOS compiler/build/test lanes are verified for the currently
-configured MSVC 14.50/14.51 and AppleClang 17 matrix; see the dated current evidence below. GitHub Actions workflows were introduced in Revision 12 and hardened in Revision 13; the current remote matrix and related policy workflows have since executed successfully (CI run #412, Source Quality run #338, Build Performance run #18, and SBOM run #13).
+**Not verified in the current project state:** a completed successful 14-job hosted execution of the current MSVC 14.52/14.51 matrix, ARM, native Wayland/X11 windows, real GPU APIs/drivers, and a dedicated physical pinned-frequency benchmark host. CI run #568 was cancelled after 12/14 successes; replacement run #579 reached 12/14 successes but its two MSVC 14.51 jobs were still running. Source Quality run #505 was still pending; SBOM #180 and Build Performance #185 passed. Older CI run #412 and Source Quality #338 are historical evidence for the previous 14.50/14.51 matrix, not proof of the current compiler policy.
 
 ## Original core audit findings and current resolution
 
@@ -418,7 +413,7 @@ Per-artifact CTest IDs and the full evidence register are in
 P0.1.8 (license/SBOM/third-party policy) remains the next unclosed foundation task. P0.1.9
 closure does not authorize Phase 1; Phase 0 remains open and Phase 1 remains blocked.
 
-## Revision 27 — independent Phase 0 reassessment (2026-11-18)
+## Historical Revision 27 — independent Phase 0 reassessment (2026-11-18)
 
 The current repository tree, C++ implementation, CMake configuration, test harnesses, policy/checker scripts, workflows, ADRs, and Markdown status pages were re-read against the Phase 0 acceptance criteria. Existing checkbox states were not treated as evidence. The current main code baseline at audit start was `7e9dad1581be59e1df6adf9caa7572a1129d518e`; documentation updates are recorded in the commits following this baseline. The task-by-task findings and exact scope limits are in [the 18 November reassessment](audit/2026-11-18/PHASE_0_REASSESSMENT.md).
 
@@ -441,11 +436,11 @@ The Phase 0 exit criteria are not met: the benchmark harness is not green with T
 This revision incorrectly classified MSVC Build Tools 14.52 as Preview by relying on a Microsoft Learn version table that had not been refreshed after the 16 November 2026 GA announcement. It is superseded by Revision 29 below; the required pair is 14.52/14.51.
 
 
-## Revision 29 — MSVC 14.52 GA/LTS and CI policy restoration (2026-11-24)
+## Historical Revision 29 — MSVC 14.52 GA/LTS and CI policy restoration (2026-11-24)
 
 Microsoft's [16 November 2026 announcement](https://devblogs.microsoft.com/cppblog/msvc-build-tools-version-14-52-now-generally-available/) confirms MSVC 14.52 is generally available as an LTS release in Visual Studio 2026 18.12 Stable and 18.11 LTSC. The stable/in-support Tier-1 pair is 14.52/14.51. The repository manifest, CI workflow, policy checker, shared channel-aware installer, regression tests and current documentation have been restored to this pair. P0.1.3.g/P0.1.4.g remain open until the refreshed full 14-job matrix passes; P0.1.4's separate physical benchmark-host waiver is unchanged.
 
 
-## Revision 30 — Windows runner Stable-channel installer correction (2026-11-24)
+## Historical Revision 30 — Windows runner Stable-channel installer correction (2026-11-24)
 
 The current GitHub `windows-2025` image reports Visual Studio Enterprise 18.12.12405.243 with channel ID `VisualStudio.18.Release`. The earlier 18.11 LTSC invocation failed closed because that channel is not installed on the runner. The shared PowerShell helper now discovers all complete/launchable VS instances, selects the exact 18.12 Stable channel, and uses the fixed 18.12.0 Enterprise bootstrapper. The channel mutation regression test was corrected so it actually tests a Stable-to-Preview substitution. Compiler-policy and full hosted matrix verification are pending on this latest revision.

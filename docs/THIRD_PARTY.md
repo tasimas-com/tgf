@@ -35,7 +35,7 @@ under its own MIT license; TGF builds the IWYU executable only, not IWYU's test 
 The nested GoogleTest files are not treated as independently integrated TGF dependencies.
 
 
-## Current verification (2026-11-17)
+## Historical verification (2026-11-17)
 
 The policy and SBOM workflow [run #13](https://github.com/tasimas-com/tgf/actions/runs/44089512739)
 passed on current `main` commit `7e9dad1581be59e1df6adf9caa7572a1129d518e` and uploaded the
@@ -48,4 +48,4 @@ decision record is [ADR-0016](adr/0016-third-party-dependencies-and-sbom.md).
 
 ## Current verification — 6 December 2026
 
-The [TGF SBOM run #169](https://github.com/tasimas-com/tgf/actions/runs/47683372349) passed on audited commit `eba16e4684d32435c4615bc10444ddec07bb1eaf`. The same commit's [TGF CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) had passed 12/14 jobs at the audit timestamp, with both MSVC 14.51 jobs still in progress. The SBOM claim remains limited to the direct repository dependency registry and its documented exclusions; it is not a recursive inventory of hosted images or transitive upstream Action contents.
+The [TGF SBOM run #180](https://github.com/tasimas-com/tgf/actions/runs/47684702034) passed on documentation-reconciled commit `0fc2cd1c3e23ccce19efe35833fccf0b6f9f2f8b`. The same commit's [TGF CI run #579](https://github.com/tasimas-com/tgf/actions/runs/47684702124) reached 12/14 successful jobs; both MSVC 14.51 jobs were still in progress. The SBOM claim remains limited to the direct repository dependency registry and its documented exclusions; it is not a recursive inventory of hosted images or transitive upstream Action contents.

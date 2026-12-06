@@ -8,9 +8,9 @@ job must build the library, showcase, and tests with warnings treated as errors.
 
 | Compiler family | Required current pair | Checked-in CI pair | Status |
 |---|---:|---:|---|
-| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | 14.52 Debug/Release passed; 14.51 Debug/Release still running in current CI |
-| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Current Debug/Release matrix jobs passed; Source Quality 22/23 passed |
-| GNU GCC | 16.x / 15.x | 16.x / 15.x | Current Debug/Release matrix jobs passed |
+| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | Current run #579: 14.52 passed; 14.51 Debug/Release still running |
+| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Debug/Release matrix jobs passed in run #579; Source Quality run #505 pending |
+| GNU GCC | 16.x / 15.x | 16.x / 15.x | Debug/Release matrix jobs passed in run #579 |
 
 Microsoft announced MSVC Build Tools 14.52 as generally available on 2026-11-16 and
 designated it an LTS release. It is available with Visual Studio 2026 18.12 on the Stable
@@ -27,7 +27,7 @@ and [Visual Studio 2026 release history](https://learn.microsoft.com/en-us/visua
 
 ## Current hosted verification (2026-12-06)
 
-On audited commit `eba16e4684d32435c4615bc10444ddec07bb1eaf`, [TGF CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) had passed 12/14 jobs when this audit was recorded. The GCC 15/16, LLVM Clang 22/23, AppleClang, and MSVC 14.52 Debug/Release jobs had passed; the two MSVC 14.51 jobs were still in progress. Do not report the full compiler matrix as passed until both finish successfully. [Source Quality run #494](https://github.com/tasimas-com/tgf/actions/runs/47683372373) passed both LLVM 22/23 lanes on the same commit.
+The earlier [CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) was cancelled by subsequent documentation commits after 12/14 jobs had passed. Replacement [run #579](https://github.com/tasimas-com/tgf/actions/runs/47684702124) on commit `0fc2cd1c3e23ccce19efe35833fccf0b6f9f2f8b` reached 12/14 successes; both MSVC 14.51 jobs remained in progress. [Source Quality run #505](https://github.com/tasimas-com/tgf/actions/runs/47684701974) was still in progress with neither LLVM lane completed. Do not report the full compiler matrix or source-quality workflow as passed until their pending jobs finish successfully.
 
 The major-generation policy remains current as of this review: MSVC 14.52 is GA/LTS and 14.51 is its preceding supported generation; GCC 16.2 and 15.3 are the latest released supported GCC branches; LLVM 23.1.7 and 22.1.8 are the current two LLVM release lines. The CI policy checks compiler major generations; source-quality jobs use the matching LLVM/IWYU pairs documented above. Recheck upstream release status when refreshing this matrix.
 
@@ -55,7 +55,7 @@ All 14 CTest artifacts from run #193 were downloaded and inspected. Every ZIP is
 `LastTest.log` contains **11/11 passing CTest entries**, and every showcase reports
 26 checks with zero failures (**154/154 CTest test executions passed**).
 
-## Current hosted status (2026-11-17)
+## Historical hosted status (2026-11-17)
 
 On the current `main` commit `7e9dad1581be59e1df6adf9caa7572a1129d518e`,
 [TGF CI run #412](https://github.com/tasimas-com/tgf/actions/runs/44089512975) passed

@@ -27,3 +27,6 @@ work, not runtime GUI performance, and must not be counted as P0.3 completion ev
 
 
 The 6 December reassessment rechecked this boundary: P0.3 remains partial/not started. Core smoke benchmarks, clean/incremental compiler build timing, and per-header compile-cost reports are distinct from the planned cross-framework GUI benchmark suite. No Tier-A competitor baseline, visual-equivalence fixture, statistical noise-floor method, persistent comparative store, or regression dashboard is claimed.
+
+
+The 6 December reassessment remains the current Phase 0 task assessment; the 14-job compiler/OS CI matrix and P0.1.9 build-time workflow are not substitutes for P0.3 runtime GUI competitor measurements.
