@@ -14,8 +14,7 @@ param(
 
     [Parameter(Mandatory = $true)]
     [ValidateNotNullOrEmpty()]
-    [string]$ChannelId,
-
+    [string]$ChannelId
 )
 
 $ErrorActionPreference = "Stop"
