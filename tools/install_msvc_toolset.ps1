@@ -16,9 +16,6 @@ param(
     [ValidateNotNullOrEmpty()]
     [string]$ChannelId,
 
-    [Parameter(Mandatory = $true)]
-    [ValidateNotNullOrEmpty()]
-    [uri]$BootstrapperUri
 )
 
 $ErrorActionPreference = "Stop"
@@ -91,28 +88,31 @@ $toolset = Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction Silen
     Select-Object -First 1
 
 if (-not $toolset) {
-    $bootstrapper = Join-Path $env:RUNNER_TEMP "vs_enterprise_18.12.1_stable.exe"
-    Invoke-WebRequest -Uri $BootstrapperUri -OutFile $bootstrapper
+    # The runner already has Visual Studio Installer. Modify the selected instance in place.
+    # Its Stable channel was selected and validated above; do not override the servicing channel.
+    $setupExe = Join-Path $installerRoot "setup.exe"
+    if (-not (Test-Path -LiteralPath $setupExe -PathType Leaf)) {
+        throw "Visual Studio setup.exe was not found at '$setupExe'."
+    }
 
-    $signature = Get-AuthenticodeSignature -FilePath $bootstrapper
+    $signature = Get-AuthenticodeSignature -FilePath $setupExe
     if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") {
-        throw "Downloaded Visual Studio bootstrapper does not have a valid Microsoft Authenticode signature."
+        throw "The installed Visual Studio setup.exe does not have a valid Microsoft Authenticode signature."
     }
 
-    # A single quoted command line is required because the installation path contains spaces.
-    # The servicing operation must use the exact channel ID reported by vswhere for this instance.
-    # The channel URI is separately verified to be Stable above.
-    $installerArguments = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart --wait' -f $vsPath, $ChannelId, $ComponentId
-    Write-Host "Visual Studio bootstrapper command: $installerArguments"
+    # setup.exe is the installed client and uses the channel already bound to the selected instance.
+    # Start-Process -Wait is used; the bootstrapper-only --wait argument is not passed.
+    $installerArguments = 'modify --installPath "{0}" --add "{1}" --quiet --norestart' -f $vsPath, $ComponentId
+    Write-Host "Visual Studio setup.exe command: $installerArguments"
 
-    $installerProcess = Start-Process -FilePath $bootstrapper -ArgumentList $installerArguments -Wait -PassThru
+    $installerProcess = Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru
     $installExitCode = $installerProcess.ExitCode
-    Write-Host "Visual Studio bootstrapper exit code: $installExitCode"
+    Write-Host "Visual Studio setup.exe exit code: $installExitCode"
     if ($installExitCode -notin @(0, 3010)) {
-        throw "Visual Studio bootstrapper failed to install MSVC $ToolsetVersion (exit $installExitCode)."
+        throw "Visual Studio setup.exe failed to install MSVC $ToolsetVersion (exit $installExitCode)."
     }
 
-    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    for ($attempt = 0; $attempt -lt 12; $attempt++) {
         $toolset = Get-ChildItem -LiteralPath $toolsetRoot -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -like "$ToolsetVersion.*" } |
             Sort-Object Name -Descending |

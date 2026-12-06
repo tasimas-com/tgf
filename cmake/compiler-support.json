@@ -1,5 +1,5 @@
 {
-  "policy_date": "2026-11-24",
+  "policy_date": "2026-12-06",
   "language_standard": "C++20",
   "tier_one_compilers": {
     "msvc": [

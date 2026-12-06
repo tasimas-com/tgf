@@ -75,6 +75,26 @@ class CompilerPolicyTests(unittest.TestCase):
         errors = check_repository(self.root)
         self.assertTrue(any("exactly seven unique targets" in error for error in errors))
 
+    def test_msvc_servicing_must_not_override_selected_channel(self) -> None:
+        path = self.root / "tools/install_msvc_toolset.ps1"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace(
+            'modify --installPath "{0}" --add "{1}"',
+            'modify --installPath "{0}" --channelId "{2}" --add "{1}"',
+            1,
+        )
+        path.write_text(text, encoding="utf-8")
+        errors = check_repository(self.root)
+        self.assertTrue(any("must not override the selected Visual Studio instance channel" in error for error in errors))
+
+    def test_installer_must_use_the_runner_local_setup_exe(self) -> None:
+        path = self.root / "tools/install_msvc_toolset.ps1"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("Start-Process -FilePath $setupExe", "Start-Process -FilePath $bootstrapper", 1)
+        path.write_text(text, encoding="utf-8")
+        errors = check_repository(self.root)
+        self.assertTrue(any("Start-Process -FilePath $setupExe" in error for error in errors))
+
     def test_msvc_installer_must_use_the_matching_stable_channel(self) -> None:
         path = self.root / ".github/workflows/ci.yml"
         text = path.read_text(encoding="utf-8")
@@ -106,8 +126,8 @@ class CompilerPolicyTests(unittest.TestCase):
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            'modify --installPath "{0}" --channelId "{1}"',
-            "modify --installPath {0} --channelId {1}",
+            'modify --installPath "{0}" --add "{1}"',
+            "modify --installPath {0} --add {1}",
             1,
         )
         path.write_text(text, encoding="utf-8")

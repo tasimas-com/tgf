@@ -135,9 +135,11 @@ def check_repository(root: Path) -> list[str]:
     if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
         errors.append("ci.yml must select the existing Visual Studio 18.12 instance by its vswhere channel ID")
     if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
-        errors.append("ci.yml must pass the exact vswhere instance channel ID to Visual Studio servicing")
-    if "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe" not in (ci or ""):
-        errors.append("ci.yml must use the fixed Visual Studio 18.12.1 Stable Enterprise bootstrapper")
+        errors.append("ci.yml must pass the expected Stable channel ID to the installer helper for validation")
+    if "-BootstrapperUri" in (ci or ""):
+        errors.append("ci.yml must use the installed Visual Studio setup.exe, not a separate bootstrapper")
+    if 'modify --installPath "{0}" --channelId' in (installer or ""):
+        errors.append("MSVC servicing must not override the selected Visual Studio instance channel")
     version_filter = 'Where-Object { $_.Name -like "$ToolsetVersion.*" }'
     if installer.count(version_filter) < 2:
         errors.append("tools/install_msvc_toolset.ps1 must check the exact requested toolset before and after installation")
@@ -152,8 +154,11 @@ def check_repository(root: Path) -> list[str]:
         'if ($instanceChannelUri -notmatch "stable")',
         "$_.isComplete -eq $true",
         "$_.isLaunchable -eq $true",
-        "'modify --installPath \"{0}\" --channelId \"{1}\" --add \"{2}\" --quiet --norestart --wait'",
-        "Start-Process -FilePath $bootstrapper -ArgumentList $installerArguments -Wait -PassThru",
+        '$setupExe = Join-Path $installerRoot "setup.exe"',
+        "modify --installPath \"{0}\" --add \"{1}\" --quiet --norestart",
+        "modify --installPath",
+        '--add "{1}" --quiet --norestart',
+        "Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru",
         "Get-AuthenticodeSignature",
         '$signature.Status -ne "Valid"',
         "Microsoft Corporation",
