@@ -84,7 +84,7 @@ class CompilerPolicyTests(unittest.TestCase):
         )
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
-        self.assertTrue(any("VisualStudio.18.Stable" in error for error in errors))
+        self.assertTrue(any('-ChannelId "VisualStudio.18.Stable"' in error for error in errors))
 
     def test_msvc_installer_must_select_the_requested_visual_studio_channel(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
@@ -113,6 +113,14 @@ class CompilerPolicyTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
         self.assertTrue(any("exact requested toolset before and after installation" in error for error in errors))
+
+    def test_msvc_instance_must_be_on_stable_channel_uri(self) -> None:
+        path = self.root / "tools/install_msvc_toolset.ps1"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace('$instanceChannelUri -notmatch "stable"', '$instanceChannelUri -notmatch "preview"', 1)
+        path.write_text(text, encoding="utf-8")
+        errors = check_repository(self.root)
+        self.assertTrue(any('$instanceChannelUri -notmatch "stable"' in error for error in errors))
 
     def test_msvc_compiler_and_toolset_versions_must_be_probed(self) -> None:
         path = self.root / ".github/workflows/ci.yml"
