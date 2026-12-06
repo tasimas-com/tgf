@@ -8,9 +8,9 @@ job must build the library, showcase, and tests with warnings treated as errors.
 
 | Compiler family | Required current pair | Checked-in CI pair | Status |
 |---|---:|---:|---|
-| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | Current run #579: 14.52 passed; 14.51 Debug/Release still running |
-| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Debug/Release matrix jobs passed in run #579; Source Quality run #505 pending |
-| GNU GCC | 16.x / 15.x | 16.x / 15.x | Debug/Release matrix jobs passed in run #579 |
+| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | Current run #580: 14.52 passed; 14.51 Debug/Release still running |
+| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Debug/Release matrix jobs passed in run #580; Source Quality run #506 pending |
+| GNU GCC | 16.x / 15.x | 16.x / 15.x | Debug/Release matrix jobs passed in run #580 |
 
 Microsoft announced MSVC Build Tools 14.52 as generally available on 2026-11-16 and
 designated it an LTS release. It is available with Visual Studio 2026 18.12 on the Stable
