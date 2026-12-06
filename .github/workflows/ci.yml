@@ -127,7 +127,7 @@ jobs:
             -ToolsetVersion "14.52" `
             -ComponentId "Microsoft.VisualStudio.Component.VC.Tools.x86.x64" `
             -InstanceChannelId "VisualStudio.18.Release" `
-            -ChannelId "VisualStudio.18.Stable" `
+            -ChannelId "VisualStudio.18.Release" `
             -BootstrapperUri "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe"
 
       - name: Install MSVC 14.51 if missing
@@ -138,7 +138,7 @@ jobs:
             -ToolsetVersion "14.51" `
             -ComponentId "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64" `
             -InstanceChannelId "VisualStudio.18.Release" `
-            -ChannelId "VisualStudio.18.Stable" `
+            -ChannelId "VisualStudio.18.Release" `
             -BootstrapperUri "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe"
 
       - name: Set up MSVC developer environment
