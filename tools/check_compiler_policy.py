@@ -204,8 +204,9 @@ def check_repository(root: Path) -> list[str]:
     for marker in (
         'llvm-version: "22"', 'llvm-version: "23"',
         'iwyu-version: "0.26"', 'iwyu-version: "0.27"',
-        'for tool in clang++ clang-format clang-tidy', 'grep -Eq "version ${LLVM_VERSION}',
-        'clang++-\"$LLVM_VERSION\"', 'clang-format-\"$LLVM_VERSION\"', 'clang-tidy-\"$LLVM_VERSION\"',
+        'for tool in clang++ clang-format clang-tidy',
+        '"$tool-$LLVM_VERSION" --version',
+        'grep -Eq "version ${LLVM_VERSION}',
         "TGF_ENABLE_CLANG_TIDY=ON", "TGF_ENABLE_IWYU=ON",
         "TGF_WARNINGS_AS_ERRORS=ON", "tools/check_format.py",
     ):
