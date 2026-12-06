@@ -75,7 +75,18 @@ class CompilerPolicyTests(unittest.TestCase):
         errors = check_repository(self.root)
         self.assertTrue(any("exactly seven unique targets" in error for error in errors))
 
-    def test_msvc_vsconfig_must_contain_the_exact_requested_component(self) -> None:
+    def test_msvc_14_51_component_id_must_match_catalog(self) -> None:
+        path = self.root / ".github/workflows/ci.yml"
+        text = path.read_text(encoding="utf-8")
+        text = text.replace(
+            "Microsoft.VisualStudio.Component.VC.14.51.x86.x64",
+            "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64",
+            1,
+        )
+        path.write_text(text, encoding="utf-8")
+        errors = check_repository(self.root)
+        self.assertTrue(any("14.51 install step must use component" in error for error in errors))
+        def test_msvc_vsconfig_must_contain_the_exact_requested_component(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
         text = text.replace(

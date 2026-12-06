@@ -96,8 +96,8 @@ def main() -> int:
                 "Install MSVC 14.51 if missing",
                 "tools/install_msvc_toolset.ps1",
                 "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-                "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64",
-                "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64",
+                "Microsoft.VisualStudio.Component.VC.14.51.x86.x64",
+                "Microsoft.VisualStudio.Component.VC.14.51.x86.x64",
                 "toolset: ${{ matrix.target.toolset }}",
                 "EXPECTED_COMPILER_MAJOR",
                 "actual_major",
@@ -251,7 +251,7 @@ def main() -> int:
             if "Microsoft.VisualStudio.Component.VC.Tools.x86.x64" not in msvc_52.get("run", ""):
                 errors.append("ci.yml: MSVC 14.52 must request the channel's current x64/x86 toolset component")
             msvc_51 = steps_by_name.get("Install MSVC 14.51 if missing", {})
-            if "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64" not in msvc_51.get("run", ""):
+            if "Microsoft.VisualStudio.Component.VC.14.51.x86.x64" not in msvc_51.get("run", ""):
                 errors.append("ci.yml: MSVC 14.51 must request its explicit x64/x86 component")
             if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
                 errors.append("ci.yml: MSVC jobs must select the installed VS instance by its vswhere channel ID")

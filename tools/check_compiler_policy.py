@@ -115,7 +115,7 @@ def check_repository(root: Path) -> list[str]:
     # Visual Studio 2026 Stable 18.12 channel used by windows-2025.
     for version, key, component in (
         ("14.52", "msvc-14.52", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"),
-        ("14.51", "msvc-14.51", "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64"),
+        ("14.51", "msvc-14.51", "Microsoft.VisualStudio.Component.VC.14.51.x86.x64"),
     ):
         step_name = f"Install MSVC {version} if missing"
         if step_name not in (ci or ""):
