@@ -4,6 +4,10 @@ This document records the current implementation baseline against the master pla
 It records concrete engineering decisions and shows how each performance rule is enforced in code. Where this document and
 the TODO disagree, the TODO's ADRs win until a superseding ADR is accepted.
 
+## Current Phase 0 status — 6 December 2026
+
+The latest independent reassessment is [docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md](audit/2026-12-06/PHASE_0_REASSESSMENT.md). Phase 0 remains open and Phase 1 is blocked. P0.1.1, P0.1.2, and P0.1.5–P0.1.9 are assessed complete; P0.1.3 and P0.1.4 remain partial pending the two MSVC 14.51 jobs in CI run #568. P0.2 asset audit is not started; P0.3 benchmark work is partial/not started; P0.4 is mostly not started with the numeric-domain spike partial; and P0.5 remains partial. The current repository is still a `tgf::core` foundation and showcase, not an implemented GUI framework.
+
 ## 1. Decisions made now
 
 | Question | Decision | Where |
