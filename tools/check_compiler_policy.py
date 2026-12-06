@@ -138,8 +138,9 @@ def check_repository(root: Path) -> list[str]:
         errors.append("ci.yml must pass the vswhere instance channel ID to the installer helper for validation")
     if "-BootstrapperUri" in (ci or ""):
         errors.append("ci.yml must use the installed Visual Studio setup.exe, not a separate bootstrapper")
-    if 'modify --installPath "{0}" --channelId' in (installer or ""):
-        errors.append("MSVC servicing must not override the selected Visual Studio instance channel")
+    required_modify_command = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart'
+    if required_modify_command not in (installer or ""):
+        errors.append("MSVC servicing must pass the verified Visual Studio instance channel ID to setup.exe modify")
     version_filter = 'Where-Object { $_.Name -like "$ToolsetVersion.*" }'
     if installer.count(version_filter) < 2:
         errors.append("tools/install_msvc_toolset.ps1 must check the exact requested toolset before and after installation")

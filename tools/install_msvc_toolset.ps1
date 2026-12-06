@@ -101,7 +101,7 @@ if (-not $toolset) {
 
     # setup.exe is the installed client and uses the channel already bound to the selected instance.
     # Start-Process -Wait is used; the bootstrapper-only --wait argument is not passed.
-    $installerArguments = 'modify --installPath "{0}" --add "{1}" --quiet --norestart' -f $vsPath, $ComponentId
+    $installerArguments = 'modify --installPath "{0}" --channelId "{1}" --add "{2}" --quiet --norestart' -f $vsPath, $ChannelId, $ComponentId
     Write-Host "Visual Studio setup.exe command: $installerArguments"
 
     $installerProcess = Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru
