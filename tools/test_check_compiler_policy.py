@@ -79,20 +79,20 @@ class CompilerPolicyTests(unittest.TestCase):
         path = self.root / ".github/workflows/ci.yml"
         text = path.read_text(encoding="utf-8")
         text = text.replace(
-            "VisualStudio.18.Release",
-            "VisualStudio.18.Preview",
+            '-ChannelId "VisualStudio.18.Stable"',
+            '-ChannelId "VisualStudio.18.Preview"',
         )
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
-        self.assertTrue(any("matching Visual Studio 18.12 Stable channel" in error for error in errors))
+        self.assertTrue(any("VisualStudio.18.Stable" in error for error in errors))
 
     def test_msvc_installer_must_select_the_requested_visual_studio_channel(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
         text = path.read_text(encoding="utf-8")
-        text = text.replace("$_.channelId -eq $ChannelId", '$_.channelId -eq "VisualStudio.18.Release"', 1)
+        text = text.replace("$_.channelId -eq $InstanceChannelId", '$_.channelId -eq "VisualStudio.18.Release"', 1)
         path.write_text(text, encoding="utf-8")
         errors = check_repository(self.root)
-        self.assertTrue(any("matching requested Visual Studio channel" in error for error in errors))
+        self.assertTrue(any("$_.channelId -eq $InstanceChannelId" in error for error in errors))
 
     def test_msvc_installer_command_must_preserve_quoted_install_path(self) -> None:
         path = self.root / "tools/install_msvc_toolset.ps1"
