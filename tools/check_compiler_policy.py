@@ -135,7 +135,7 @@ def check_repository(root: Path) -> list[str]:
     if '-InstanceChannelId "VisualStudio.18.Release"' not in (ci or ""):
         errors.append("ci.yml must select the existing Visual Studio 18.12 instance by its vswhere channel ID")
     if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
-        errors.append("ci.yml must pass the expected Stable channel ID to the installer helper for validation")
+        errors.append("ci.yml must pass the vswhere instance channel ID to the installer helper for validation")
     if "-BootstrapperUri" in (ci or ""):
         errors.append("ci.yml must use the installed Visual Studio setup.exe, not a separate bootstrapper")
     if 'modify --installPath "{0}" --channelId' in (installer or ""):

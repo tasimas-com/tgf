@@ -49,8 +49,11 @@ def main() -> int:
         'if ($instanceChannelUri -notmatch "stable")',
         "$_.isComplete -eq $true",
         "$_.isLaunchable -eq $true",
-        "'modify --installPath \"{0}\" --channelId \"{1}\" --add \"{2}\" --quiet --norestart --wait'",
         "Start-Process -FilePath $bootstrapper -ArgumentList $installerArguments -Wait -PassThru",
+        "modify --installPath",
+        '--add "{1}" --quiet --norestart',
+        '$setupExe = Join-Path $installerRoot "setup.exe"',
+        "Start-Process -FilePath $setupExe -ArgumentList $installerArguments -Wait -PassThru",
         "Microsoft Corporation",
         "refusing to fall back to another compiler",
     ):
@@ -92,7 +95,7 @@ def main() -> int:
                 "tools/install_msvc_toolset.ps1",
                 "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
                 "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64",
-                "vs_Enterprise.exe",
+                "Microsoft.VisualStudio.Component.VC.14.51.18.0.x86.x64",
                 "toolset: ${{ matrix.target.toolset }}",
                 "EXPECTED_COMPILER_MAJOR",
                 "actual_major",
@@ -252,10 +255,10 @@ def main() -> int:
                 errors.append("ci.yml: MSVC jobs must select the installed VS instance by its vswhere channel ID")
             if '-ChannelId "VisualStudio.18.Release"' not in (ci or ""):
                 errors.append("ci.yml: MSVC installer must pass the vswhere-reported instance channel ID")
-            if "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/298c51fd468c82bca3f3ea5fcdbb0d9f9bbfb9174373bc89dd5ba8929183353c/vs_Enterprise.exe" not in (ci or ""):
-                errors.append("ci.yml: MSVC jobs must pin the fixed 18.12.1 Stable Enterprise bootstrapper URL")
-            if "vs_enterprise_18.12.1_stable.exe" not in msvc_installer:
-                errors.append("ci.yml: MSVC installer must use the fixed Visual Studio 18.12.1 Stable bootstrapper")
+            if "-BootstrapperUri" in (ci or ""):
+                errors.append("ci.yml: MSVC jobs must modify the selected Visual Studio instance, not download a second bootstrapper")
+            if "-BootstrapperUri" in msvc_installer or '$setupExe = Join-Path $installerRoot "setup.exe"' not in msvc_installer:
+                errors.append("ci.yml: MSVC installer must use the signed setup.exe belonging to the selected VS instance")
 
             msvc_setup = steps_by_name.get("Set up MSVC developer environment", {})
             if msvc_setup.get("uses") != "ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756":
