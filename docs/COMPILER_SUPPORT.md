@@ -1,6 +1,6 @@
 # TGF compiler and source-quality policy
 
-**Policy re-audited: 2026-12-06**
+**Policy re-audited: 2026-12-07**
 
 TGF uses C++20 (`CMAKE_CXX_STANDARD=20`) with language extensions disabled. A compiler
 generation is not considered verified merely because it appears in a policy table: its CI
@@ -8,9 +8,9 @@ job must build the library, showcase, and tests with warnings treated as errors.
 
 | Compiler family | Required current pair | Checked-in CI pair | Status |
 |---|---:|---:|---|
-| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | Current run #580: 14.52 passed; 14.51 Debug/Release still running |
-| LLVM Clang | 23.x / 22.x | 23.x / 22.x | Debug/Release matrix jobs passed in run #580; Source Quality run #506 pending |
-| GNU GCC | 16.x / 15.x | 16.x / 15.x | Debug/Release matrix jobs passed in run #580 |
+| Microsoft MSVC Build Tools | 14.52 / 14.51 | 14.52 / 14.51 | CI #591 passed Debug/Release for both generations; exact toolsets verified |
+| LLVM Clang | 23.x / 22.x | 23.x / 22.x | CI #591 passed Debug/Release; Source Quality #517 passed both LLVM lanes |
+| GNU GCC | 16.x / 15.x | 16.x / 15.x | CI #591 passed Debug/Release for both generations |
 
 Microsoft announced MSVC Build Tools 14.52 as generally available on 2026-11-16 and
 designated it an LTS release. It is available with Visual Studio 2026 18.12 on the Stable
@@ -26,11 +26,13 @@ References: Microsoft's [14.52 general-availability and LTS announcement (16 Nov
 [Visual Studio 2026 LTSC 18.11 announcement](https://devblogs.microsoft.com/visualstudio/announcing-visual-studio-2026-ltsc-1811/),
 and [Visual Studio 2026 release history](https://learn.microsoft.com/en-us/visualstudio/releases/2026/release-history).
 
-## Current hosted verification (2026-12-06)
+## Current hosted verification (2026-12-07)
 
-The earlier [CI run #568](https://github.com/tasimas-com/tgf/actions/runs/47683372352) was cancelled by subsequent documentation commits after 12/14 jobs had passed. Replacement [run #579](https://github.com/tasimas-com/tgf/actions/runs/47684702124) on commit `0fc2cd1c3e23ccce19efe35833fccf0b6f9f2f8b` reached 12/14 successes; both MSVC 14.51 jobs remained in progress. [Source Quality run #505](https://github.com/tasimas-com/tgf/actions/runs/47684701974) was still in progress with neither LLVM lane completed. Do not report the full compiler matrix or source-quality workflow as passed until their pending jobs finish successfully.
+The current `main` code commit `f225391f0b26d0462d9ce76a272ed7b1b7c08b04` passed [TGF CI run #591](https://github.com/tasimas-com/tgf/actions/runs/47690376369): **14/14 jobs** across GCC 15/16, LLVM Clang 22/23, MSVC 14.52/14.51, and AppleClang in Debug and Release. All 14 builds and CTest steps passed with `TGF_WARNINGS_AS_ERRORS=ON`, and all 14 per-job CTest log artifacts were uploaded. MSVC 14.52 used toolset 14.52.37025 / `cl.exe` 19.52.37029.0; MSVC 14.51 used toolset 14.51.36231 / `cl.exe` 19.51.36263.0. Both 14.51 configurations passed all 18 CTest cases.
 
-The major-generation policy remains current as of this review: MSVC 14.52 is GA/LTS and 14.51 is its preceding supported generation; GCC 16.2 and 15.3 are the latest released supported GCC branches; LLVM 23.1.7 and 22.1.8 are the current two LLVM release lines. The CI policy checks compiler major generations; source-quality jobs use the matching LLVM/IWYU pairs documented above. Recheck upstream release status when refreshing this matrix.
+[Source Quality run #517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) passed both LLVM lanes. Each checked 29 C/C++ files with clang-format, completed a full TGF clang-tidy build with warnings-as-errors, built the matching IWYU release, and passed the strict IWYU build. Hosted package versions were LLVM/Clang 22.1.8 + IWYU 0.26 and the apt.llvm.org LLVM/Clang 23.1.8 snapshot + IWYU 0.27. The official LLVM release index lists 23.1.7 and 22.1.8 as the latest release tags on this review date; the 23.1.8 apt package is reported separately as the hosted snapshot.
+
+[SBOM run #192](https://github.com/tasimas-com/tgf/actions/runs/47690376404) and [Build Performance run #197](https://github.com/tasimas-com/tgf/actions/runs/47690376442) also passed on the same code commit. Runs #568, #579, and #580 are historical/incomplete and are superseded by run #591.
 
 ## Historical hosted Tier-1 verification (2026-10-17)
 

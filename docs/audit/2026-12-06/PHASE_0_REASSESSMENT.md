@@ -95,3 +95,23 @@ No production C++ implementation or workflow configuration was changed by this d
 ## 6. Follow-up hosted status after documentation reconciliation
 
 The initial audit commit `eba16e4684d32435c4615bc10444ddec07bb1eaf` triggered CI run #568, which was cancelled by subsequent documentation commits after 12/14 jobs had completed successfully; the two MSVC 14.51 jobs did not complete in that run. Runs #568 and #579 were cancelled by subsequent documentation commits. The current [CI run #580](https://github.com/tasimas-com/tgf/actions/runs/47685000766) on documentation commit `64b0dd9976399c426e9e5e6bc8edc0c06cc2dd16` has 12/14 jobs complete successfully; both MSVC 14.51 jobs remain in progress. [Source Quality run #506](https://github.com/tasimas-com/tgf/actions/runs/47685000789) is still in progress with 0/2 jobs completed. [SBOM run #181](https://github.com/tasimas-com/tgf/actions/runs/47685000895) and [Build Performance run #186](https://github.com/tasimas-com/tgf/actions/runs/47685000812) passed on that commit. The compiler and source-quality gates therefore remain partial; no checkbox was closed based on an incomplete or cancelled workflow.
+
+
+## 7. Follow-up hosted verification — 7 December 2026
+
+The audit-time workflow state in Sections 2–6 is retained as a dated 6 December snapshot. A subsequent run on the current `main` code commit, `f225391f0b26d0462d9ce76a272ed7b1b7c08b04`, resolved the pending compiler/source-quality checks:
+
+| Workflow | Run | Result | Evidence |
+|---|---:|---|---|
+| TGF CI | [#591](https://github.com/tasimas-com/tgf/actions/runs/47690376369) | **14/14 passed** | Seven compiler targets × Debug/Release. Every configure/build/CTest step passed with `TGF_WARNINGS_AS_ERRORS=ON`; all 14 CTest log artifacts uploaded. |
+| TGF Source Quality | [#517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) | **2/2 passed** | LLVM 22 and 23 formatting, clang-tidy, and strict IWYU lanes. clang-format checked all 29 repository-owned C/C++ source files. |
+| TGF SBOM | [#192](https://github.com/tasimas-com/tgf/actions/runs/47690376404) | **Passed** | SPDX 2.3 and third-party policy workflow. |
+| TGF Build Performance | [#197](https://github.com/tasimas-com/tgf/actions/runs/47690376442) | **Passed** | Clean/incremental build budgets and public-header cost reporting. |
+
+The Windows logs directly verify the formerly pending 14.51 lane. The selected compiler was `cl.exe 19.51.36263.0` with `VCToolsVersion=14.51.36231`; the side-by-side installation was created by importing a one-component `.vsconfig` into the verified Visual Studio 2026 18.12 Stable instance. Both Debug and Release built successfully and each passed **18/18** CTest cases. The 14.52 lanes verified `cl.exe 19.52.37029.0` with `VCToolsVersion=14.52.37025` and also passed Debug/Release builds and CTest.
+
+**Updated P0.1 disposition:** P0.1.3.a–g is **Complete**. The compiler policy/manifest, C++20 baseline, warnings-as-errors defaults, clang-format, clang-tidy, IWYU, compile database export, regression checks, and current full hosted matrix now have both implementation and completed hosted evidence. P0.1.4.g's cross-platform compiler-matrix evidence is also complete, but **P0.1.4 remains Partial** because the physical pinned-frequency benchmark host, thermal validation, live self-hosted runner, and dedicated-host first run remain owner-waived and gated. No physical-host benchmark result is claimed.
+
+The official compiler-generation review remains: MSVC 14.52 is GA/LTS and 14.51 is the preceding supported generation; GCC 16.2 and 15.3 are the latest released supported branches; official LLVM release tags are 23.1.7 and 22.1.8. The LLVM 23 source-quality lane in run #517 used the apt.llvm.org 23.1.8 package snapshot; it is distinguished from the official upstream release tag.
+
+This follow-up changes no Phase 0 findings outside P0.1.3 and P0.1.4.g. P0.2 remains not started, P0.3 remains partial/not started as specified in the table, P0.4 remains mostly not started with P0.4.11 partial, and P0.5 remains partial. **Phase 0 exit criteria are still unmet; Phase 1 remains blocked.**

@@ -16,9 +16,9 @@ repository root. The authoritative master checklist is
 
 The separate `tasimas-com/tasimas-com` website/profile repository was not modified.
 
-## Current hosted status — 6 December 2026
+## Current hosted status — 7 December 2026
 
-The documentation-reconciled main commit is `0fc2cd1c3e23ccce19efe35833fccf0b6f9f2f8b`. [TGF CI run #579](https://github.com/tasimas-com/tgf/actions/runs/47684702124) reached 12/14 successful jobs; the MSVC 14.51 Debug/Release jobs remained in progress. Earlier run #568 was cancelled after 12/14 successful jobs when newer documentation commits superseded it. [Source Quality run #505](https://github.com/tasimas-com/tgf/actions/runs/47684701974) was still in progress (0/2 jobs completed); [Build Performance run #185](https://github.com/tasimas-com/tgf/actions/runs/47684701983) and [SBOM run #180](https://github.com/tasimas-com/tgf/actions/runs/47684702034) passed. The compiler matrix therefore remains partial until the two pending jobs pass. The physical pinned-frequency benchmark runner remains owner-waived and gated; no physical-host result is claimed.
+The latest `main` code commit `f225391f0b26d0462d9ce76a272ed7b1b7c08b04` passed [TGF CI run #591](https://github.com/tasimas-com/tgf/actions/runs/47690376369) (14/14), [Source Quality run #517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) (2/2), [Build Performance run #197](https://github.com/tasimas-com/tgf/actions/runs/47690376442), and [SBOM run #192](https://github.com/tasimas-com/tgf/actions/runs/47690376404). The latest-two compiler matrix is fully verified. The physical pinned-frequency benchmark runner remains owner-waived and gated; no physical-host result is claimed.
 
 ## First hosted CI baseline — historical
 

@@ -1,6 +1,6 @@
 # TGF implementation status
 
-**Status date:** 6 December 2026 — Revision 34  
+**Status date:** 7 December 2026 — Revision 35  
 **Audited input:** `tasimas-com/tgf` on GitHub; task completion and current CI evidence are maintained in the root `TODO.md`  
 **Canonical task checklist:** [`../TODO.md`](../TODO.md)  
 **Latest Phase 0 reassessment:** [`audit/2026-12-06/PHASE_0_REASSESSMENT.md`](audit/2026-12-06/PHASE_0_REASSESSMENT.md)  
@@ -13,8 +13,7 @@ TGF is an early engineering baseline, not yet a usable GUI framework and not rea
 console showcase, CMake packaging for `TGF::Core`, and the repository's build, dependency,
 compiler, licensing/SBOM, source-quality, and measurement policy tooling. Phase 0 is not
 complete: the asset audit, comparative GUI benchmark suite, most research spikes, and most
-planned ADRs remain open. The current stable Tier-1 compiler pairs are MSVC 14.52/14.51,
-Clang 23/22, and GCC 16/15. On 6 December, CI run #568 was cancelled after 12/14 successful jobs when newer documentation commits triggered replacement workflows. Replacement CI run #579 reached 12/14 successes, with both MSVC 14.51 jobs still in progress; Source Quality #505 was pending, while SBOM #180 and Build Performance #185 passed. See the 6 December reassessment and Revision 35 of TODO.md for exact evidence and limits.
+planned ADRs remain open. P0.1.3 is complete: [CI run #591](https://github.com/tasimas-com/tgf/actions/runs/47690376369) passed 14/14 compiler/platform/configuration jobs, and [Source Quality run #517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) passed both LLVM lanes. The Tier-1 compiler pairs remain MSVC 14.52/14.51, Clang 23/22, and GCC 16/15. [SBOM #192](https://github.com/tasimas-com/tgf/actions/runs/47690376404) and [Build Performance #197](https://github.com/tasimas-com/tgf/actions/runs/47690376442) also passed. P0.1.4's compiler-matrix subtask is complete, but the separate physical benchmark-host and self-hosted-runner operations remain owner-waived and gated. Phase 0 itself remains open.
 
 The current repository does **not** yet contain implementations of the native platform layer, RHI,
 renderer, text system, retained UI, standard widgets, professional-app components, host/plugin
@@ -155,7 +154,7 @@ Historical Revision 9 core verification (before the Revision 10 Phase 0 tooling 
 - Revision 7 tests continue to verify external allocator tracking, scoped shutdown reports, and 1,000 warmed steady-state iterations with zero allocations.
 
 
-**Not verified in the current project state:** a completed successful 14-job hosted execution of the current MSVC 14.52/14.51 matrix, ARM, native Wayland/X11 windows, real GPU APIs/drivers, and a dedicated physical pinned-frequency benchmark host. CI run #568 was cancelled after 12/14 successes; replacement run #579 reached 12/14 successes but its two MSVC 14.51 jobs were still running. Source Quality run #505 was still pending; SBOM #180 and Build Performance #185 passed. Older CI run #412 and Source Quality #338 are historical evidence for the previous 14.50/14.51 matrix, not proof of the current compiler policy.
+**Still not verified:** ARM, native Wayland/X11 windows, real GPU APIs/drivers, and a dedicated physical pinned-frequency benchmark host. The current MSVC/GCC/Clang/AppleClang Debug/Release matrix and LLVM source-quality checks now have successful hosted evidence in CI #591 and Source Quality #517. The physical benchmark-host waiver remains active; no physical-host benchmark result is claimed.
 
 ## Original core audit findings and current resolution
 
@@ -192,12 +191,10 @@ Details and exact verification are in `docs/audit/2026-10-14/TGF_CORE_REMEDIATIO
 
 ## Recommended next sequence
 
-1. Re-run the stable compiler matrix and policy regressions for P0.1.3/P0.1.4.g (MSVC 14.52/14.51, GCC 16/15, Clang 23/22, AppleClang); GCC/Clang and LLVM quality lanes have already passed on the preceding revision.
-2. P0.1.8 is now complete: Apache-2.0 LICENSE/NOTICE, ADR-0016, direct dependency registry, policy checker, SPDX 2.3 generator, CTest gates, and SBOM artifact workflow are delivered.
-3. Complete P0.2: inventory existing assets, decide keep/rewrite/delete, and record the result in ADR-0018; preserve lessons in docs/lessons.md.
-4. Complete P0.3: implement the real cross-framework benchmark harness, statistical methodology, stored results, and fair Tier-A baselines.
-5. Complete P0.4 and P0.5: document research spikes, deliver ADR-0001–0027 as decision records, and finalize estimates/reference application.
-6. Keep Phase 1 blocked until the complete Phase 0 exit criteria are met.
+1. Complete P0.2: inventory existing assets, decide keep/rewrite/delete, and record the result in `docs/adr/0018` and the intended lessons document.
+2. Complete P0.3: implement the real cross-framework benchmark harness, statistical methodology, stored results, and fair Tier-A baselines.
+3. Complete P0.4 and P0.5: document research spikes, deliver ADR-0001–0027 as decision records, and finalize estimates/reference application.
+4. Keep Phase 1 blocked until the independent Phase 0 exit criteria are met.
 
 ## Revision 12 — CI workflow foundation
 
@@ -444,3 +441,12 @@ Microsoft's [16 November 2026 announcement](https://devblogs.microsoft.com/cppbl
 ## Historical Revision 30 — Windows runner Stable-channel installer correction (2026-11-24)
 
 The current GitHub `windows-2025` image reports Visual Studio Enterprise 18.12.12405.243 with channel ID `VisualStudio.18.Release`. The earlier 18.11 LTSC invocation failed closed because that channel is not installed on the runner. The shared PowerShell helper now discovers all complete/launchable VS instances, selects the exact 18.12 Stable channel, and uses the fixed 18.12.0 Enterprise bootstrapper. The channel mutation regression test was corrected so it actually tests a Stable-to-Preview substitution. Compiler-policy and full hosted matrix verification are pending on this latest revision.
+
+
+## Revision 35 — P0.1.3 hosted compiler and source-quality verification (2026-12-07)
+
+The latest hosted compiler result is [TGF CI run #591](https://github.com/tasimas-com/tgf/actions/runs/47690376369) on code commit `f225391f0b26d0462d9ce76a272ed7b1b7c08b04`. All 14/14 Debug/Release compiler-platform jobs passed. Every target configured and built with warnings-as-errors, passed CTest, and uploaded a per-job test log. The 14.51 lanes installed `14.51.36231`, verified compiler `19.51.36263.0`, and passed all 18 CTest cases in Debug and Release; 14.52 verified `14.52.37025` / compiler `19.52.37029.0`.
+
+[Source Quality run #517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) passed 2/2 LLVM lanes, including formatting across all 29 repository-owned C/C++ files, full clang-tidy builds, and strict IWYU. [SBOM run #192](https://github.com/tasimas-com/tgf/actions/runs/47690376404) and [Build Performance run #197](https://github.com/tasimas-com/tgf/actions/runs/47690376442) passed. P0.1.3 is complete. P0.1.4 remains partial only for physical benchmark-host provisioning and self-hosted-runner operation, which remain owner-waived and gated. Its compiler-matrix subtask is complete.
+
+Phase 0 remains open and Phase 1 remains blocked by the independent P0.2–P0.5 work.

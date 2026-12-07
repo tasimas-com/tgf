@@ -91,6 +91,6 @@ record is still part of P0.5's ADR-writing work. Material changes to the measure
 budgets should therefore be documented with the ADR-0015 decision when that record is written.
 
 
-## Current hosted verification — 6 December 2026
+## Current hosted verification — 7 December 2026
 
-The dedicated [TGF Build Performance run #185](https://github.com/tasimas-com/tgf/actions/runs/47684701983) passed on documentation-reconciled commit `0fc2cd1c3e23ccce19efe35833fccf0b6f9f2f8b`. The same commit's [TGF CI run #579](https://github.com/tasimas-com/tgf/actions/runs/47684702124) reached 12/14 successful jobs; both MSVC 14.51 jobs remained in progress. The preceding run #568 was cancelled after 12/14 successes when newer documentation commits superseded it. This confirms the build-time/header-cost workflow result only; it does not satisfy P0.3's runtime GUI competitor benchmark requirements.
+The dedicated [TGF Build Performance run #197](https://github.com/tasimas-com/tgf/actions/runs/47690376442) passed on `main` code commit `f225391f0b26d0462d9ce76a272ed7b1b7c08b04`. The same commit's [TGF CI run #591](https://github.com/tasimas-com/tgf/actions/runs/47690376369) passed all 14/14 matrix jobs and [Source Quality run #517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) passed 2/2 LLVM lanes. This confirms the build-time/header-cost workflow result only; it does not satisfy P0.3's runtime GUI competitor benchmark requirements.

@@ -6,7 +6,7 @@ the TODO disagree, the TODO's ADRs win until a superseding ADR is accepted.
 
 ## Current Phase 0 status — 6 December 2026
 
-The latest independent reassessment is [docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md](audit/2026-12-06/PHASE_0_REASSESSMENT.md). Phase 0 remains open and Phase 1 is blocked. P0.1.1, P0.1.2, and P0.1.5–P0.1.9 are assessed complete; P0.1.3 and P0.1.4 remain partial pending the two MSVC 14.51 jobs in replacement CI run #579. Run #568 was cancelled after 12/14 jobs had passed. P0.2 asset audit is not started; P0.3 benchmark work is partial/not started; P0.4 is mostly not started with the numeric-domain spike partial; and P0.5 remains partial. The current repository is still a `tgf::core` foundation and showcase, not an implemented GUI framework.
+The latest independent reassessment is [docs/audit/2026-12-06/PHASE_0_REASSESSMENT.md](audit/2026-12-06/PHASE_0_REASSESSMENT.md), with a 7 December hosted-evidence addendum. P0.1.3 is complete: CI run #591 passed all 14 compiler/platform/configuration jobs and Source Quality run #517 passed both LLVM lanes. P0.1.4 remains partial because physical benchmark-host and live self-hosted-runner operation are owner-waived and gated, although its compiler-matrix subtask has passed. Phase 0 remains open and Phase 1 is blocked. P0.2 asset audit is not started; P0.3 benchmark work is partial/not started; P0.4 is mostly not started with the numeric-domain spike partial; and P0.5 remains partial. The current repository is still a `tgf::core` foundation and showcase, not an implemented GUI framework.
 
 ## 1. Decisions made now
 
@@ -87,7 +87,7 @@ enabled) in `build/<preset>/bin`. `cmake --install` produces headers, the librar
 
 ## 7. Known limits of this slice (be aware before relying on it)
 
-* Historical hosted matrix run [#412](https://github.com/tasimas-com/tgf/actions/runs/44089512975) passed 14/14 jobs on 2026-11-17, but used the superseded MSVC 14.50/14.51 pair. On 6 December, replacement [CI run #579](https://github.com/tasimas-com/tgf/actions/runs/47684702124) reached 12/14 successful jobs; both MSVC 14.51 jobs were still in progress. The preceding run #568 was cancelled after 12/14 successes when documentation commits superseded it. See [COMPILER_SUPPORT.md](COMPILER_SUPPORT.md) and the current status summary above; do not claim the refreshed matrix is complete.
+* Historical hosted matrix run [#412](https://github.com/tasimas-com/tgf/actions/runs/44089512975) passed 14/14 jobs on 2026-11-17, but used the superseded MSVC 14.50/14.51 pair. The refreshed [CI run #591](https://github.com/tasimas-com/tgf/actions/runs/47690376369) passed 14/14 jobs with the current MSVC 14.52/14.51, Clang 23/22, GCC 16/15, and AppleClang matrix; [Source Quality run #517](https://github.com/tasimas-com/tgf/actions/runs/47690376341) passed both LLVM lanes. See [COMPILER_SUPPORT.md](COMPILER_SUPPORT.md) for exact tool versions and evidence.
 * Benchmarks are single-process smoke numbers, not the pinned-frequency statistical suite of P0.3.
 * `ScopedZone` costs ~70 ns (two `steady_clock` reads); fine for coarse zones, not for inner loops.
   It is off in Release by default. A calibrated TSC/QPC clock is planned.
