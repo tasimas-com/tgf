@@ -7,7 +7,10 @@
 #include <cstring>
 #include <vector>
 
+#include "tgf/core/flat_hash_map.h"
+#include "tgf/core/memory.h"
 #include "tgf/framebuffer.h"
+#include "tgf/math/geometry.h"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -52,6 +55,25 @@ int main(int argc, char** argv) {
         checksum += fb.pixels()[0];
     });
     std::printf("{\"weak\": %s, \"cpu_clear_1080p_ms\": %.3f", weak ? "true" : "false", clear);
+
+    tgf::mem::Arena arena;
+    const double arena_ms = median_ms(100, [&] {
+        arena.reset();
+        for (int i = 0; i < 100000; ++i) checksum += arena.allocate(16) ? 1u : 0u;
+    });
+    tgf::FlatHashMap<int, int> map;
+    for (int i = 0; i < 10000; ++i) map.insert_or_assign(i, i);
+    const double lookup_ms = median_ms(100, [&] {
+        for (int i = 0; i < 100000; ++i) checksum += static_cast<unsigned>(*map.find(i % 10000));
+    });
+    std::vector<tgf::Vec2> points(100000, tgf::Vec2{1, 2});
+    const auto matrix = tgf::Affine2::rotate(0.001f);
+    const double transform_ms = median_ms(100, [&] {
+        tgf::transform_points(matrix, points.data(), points.data(), points.size());
+    });
+    checksum += points[0].x != 0;
+    std::printf(", \"arena_100k_allocs_ms\": %.3f, \"hash_100k_lookups_ms\": %.3f"
+                ", \"transform_100k_points_ms\": %.3f", arena_ms, lookup_ms, transform_ms);
 
 #ifdef _WIN32
     const tgf::Backend backends[] = {tgf::Backend::Cpu, tgf::Backend::D3D11};

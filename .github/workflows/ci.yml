@@ -24,6 +24,26 @@ jobs:
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
 
+  linux-tsan-scalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_TSAN=ON -DTGF_NO_SIMD=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+
+  # macOS minutes cost the most on private repositories, so run it on pull requests only.
+  macos:
+    if: github.event_name != 'push'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_SANITIZE=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 15

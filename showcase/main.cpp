@@ -1,4 +1,4 @@
-// TGF showcase, Phase 0: two windows, one per backend.
+// TGF showcase, Phase 0: foundation demo, then two windows, one per backend.
 //   tgf_showcase            open both windows until you close them
 //   tgf_showcase --smoke    draw a few frames hidden, then exit (used by CI)
 #include <cstdio>
@@ -10,10 +10,13 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include "foundation_demo.h"
 #include "tgf/window.h"
 
 int main(int argc, char** argv) {
     const bool smoke = argc > 1 && std::strcmp(argv[1], "--smoke") == 0;
+
+    run_foundation_demo();
 
     tgf::WindowDesc d3d;
     d3d.title = L"TGF - Direct3D 11";
