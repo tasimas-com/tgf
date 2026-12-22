@@ -1,15 +1,5 @@
-#include <cstdio>
-
+#include "test.h"
 #include "tgf/framebuffer.h"
-
-static int failures = 0;
-#define CHECK(x)                                                  \
-    do {                                                          \
-        if (!(x)) {                                               \
-            std::printf("FAIL line %d: %s\n", __LINE__, #x);      \
-            ++failures;                                           \
-        }                                                         \
-    } while (0)
 
 int main() {
     tgf::Framebuffer fb;
@@ -26,6 +16,5 @@ int main() {
     CHECK(fb.resize(16, 16));
     CHECK(fb.pixels() == before); // shrinking reuses memory
 
-    if (failures == 0) std::puts("all framebuffer tests passed");
-    return failures == 0 ? 0 : 1;
+    TEST_MAIN_END;
 }
