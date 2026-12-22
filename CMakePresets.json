@@ -1,0 +1,12 @@
+{
+  "version": 3,
+  "configurePresets": [
+    { "name": "windows", "generator": "Visual Studio 17 2022", "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" } },
+    { "name": "windows-static", "inherits": "windows", "binaryDir": "${sourceDir}/build/windows-static",
+      "cacheVariables": { "BUILD_SHARED_LIBS": "OFF" } },
+    { "name": "linux", "binaryDir": "${sourceDir}/build/linux",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" } }
+  ]
+}
