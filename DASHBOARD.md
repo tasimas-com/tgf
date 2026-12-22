@@ -2,14 +2,15 @@
 
 Newest first. Times in ms. Shared CI machines are noisy.
 
-| commit | cpu_clear_1080p_ms | cpu_first_frame_ms | d3d11_first_frame_ms | peak_working_set_mb | library_size_kb |
-| --- | --- | --- | --- | --- | --- |
-| 56f761c | 0.116 | 3.968 | 12.168 | 22.79 | 20.0 |
+| commit | cpu_clear_1080p_ms | arena_100k_allocs_ms | hash_100k_lookups_ms | transform_100k_points_ms | cpu_first_frame_ms | d3d11_first_frame_ms | peak_working_set_mb | library_size_kb |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dcf6ac9 | 0.062 | 0.229 | 0.398 | 0.024 | 3.529 | 9.729 | 23.96 | 51.5 |
+| 56f761c | 0.116 |  |  |  | 3.968 | 12.168 | 22.79 | 20.0 |
 
 ## Latest against budgets
 
 | metric | value | budget | status |
 | --- | --- | --- | --- |
-| cpu_first_frame_ms | 3.968 | 150 | pass |
-| d3d11_first_frame_ms | 12.168 | 150 | pass |
-| library_size_kb | 20.0 | 3072 | pass |
+| cpu_first_frame_ms | 3.529 | 150 | pass |
+| d3d11_first_frame_ms | 9.729 | 150 | pass |
+| library_size_kb | 51.5 | 3072 | pass |
