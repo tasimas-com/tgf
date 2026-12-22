@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Private repositories have limited free minutes: cancel superseded runs.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_SANITIZE=ON
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        shared: ["ON", "OFF"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64 -DTGF_WERROR=ON -DBUILD_SHARED_LIBS=${{ matrix.shared }}
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Benchmark
+        if: matrix.shared == 'ON'
+        shell: bash
+        run: ./build/bin/Release/tgf_bench.exe --weak | tee bench.json
+      - uses: actions/upload-artifact@v4
+        if: matrix.shared == 'ON'
+        with:
+          name: bench
+          path: |
+            bench.json
+            build/bin/Release/tgf.dll
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: matrix.shared == 'ON'
+        with:
+          name: tgf-windows-x64
+          path: |
+            build/bin/Release/tgf.dll
+            build/bin/Release/tgf_showcase.exe
+            build/lib/Release/tgf.lib
+          retention-days: 7
+
+  dashboard:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: bench
+          path: ${{ runner.temp }}/bench
+      - name: Build dashboard
+        run: |
+          if git fetch origin bench-data; then
+            git worktree add ../data FETCH_HEAD
+          else
+            git worktree add --detach ../data
+            git -C ../data checkout --orphan bench-data
+            git -C ../data rm -rfq .
+          fi
+          dll=$(find "$RUNNER_TEMP/bench" -name tgf.dll)
+          python3 scripts/dashboard.py "$RUNNER_TEMP/bench/bench.json" --dir ../data \
+            --commit "$GITHUB_SHA" --library "$dll" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish history
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          cd ../data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history.json DASHBOARD.md
+          git commit -m "bench: ${GITHUB_SHA::7}"
+          git push origin HEAD:bench-data

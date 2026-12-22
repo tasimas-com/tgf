@@ -1,0 +1,76 @@
+// Prints one JSON object with the Phase 0 metrics.
+//   tgf_bench           use all cores
+//   tgf_bench --weak    pin to 2 logical cores (a rough stand-in for an old CPU)
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+#include "tgf/framebuffer.h"
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+#include <psapi.h>
+
+#include "tgf/window.h"
+#endif
+
+using Clock = std::chrono::steady_clock;
+
+static double ms_since(Clock::time_point t) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - t).count();
+}
+
+template <class F>
+static double median_ms(int runs, F&& f) {
+    std::vector<double> samples(static_cast<std::size_t>(runs));
+    for (auto& s : samples) {
+        const auto t = Clock::now();
+        f();
+        s = ms_since(t);
+    }
+    std::sort(samples.begin(), samples.end());
+    return samples[samples.size() / 2];
+}
+
+int main(int argc, char** argv) {
+    const bool weak = argc > 1 && std::strcmp(argv[1], "--weak") == 0;
+#ifdef _WIN32
+    if (weak) SetProcessAffinityMask(GetCurrentProcess(), 0x3);
+#endif
+
+    tgf::Framebuffer fb;
+    if (!fb.resize(1920, 1080)) return 1;
+    unsigned checksum = 0;
+    const double clear = median_ms(200, [&] {
+        fb.clear({30, 30, 30, 255});
+        checksum += fb.pixels()[0];
+    });
+    std::printf("{\"weak\": %s, \"cpu_clear_1080p_ms\": %.3f", weak ? "true" : "false", clear);
+
+#ifdef _WIN32
+    const tgf::Backend backends[] = {tgf::Backend::Cpu, tgf::Backend::D3D11};
+    const char* keys[] = {"cpu", "d3d11"};
+    for (int i = 0; i < 2; ++i) {
+        tgf::WindowDesc desc;
+        desc.backend = backends[i];
+        desc.visible = false;
+        tgf::Window window;
+        const auto start = Clock::now();
+        if (!window.create(desc) || !window.render()) return 1;
+        std::printf(", \"%s_first_frame_ms\": %.3f", keys[i], ms_since(start));
+    }
+    PROCESS_MEMORY_COUNTERS_EX mem{};
+    if (GetProcessMemoryInfo(GetCurrentProcess(),
+                             reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&mem), sizeof(mem)))
+        std::printf(", \"peak_working_set_mb\": %.2f",
+                    static_cast<double>(mem.PeakWorkingSetSize) / (1024.0 * 1024.0));
+#endif
+    std::puts("}");
+    return checksum ? 0 : 1;
+}
