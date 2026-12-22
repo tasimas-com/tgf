@@ -1,0 +1,11 @@
+[
+ {
+  "weak": true,
+  "cpu_clear_1080p_ms": 0.116,
+  "cpu_first_frame_ms": 3.968,
+  "d3d11_first_frame_ms": 12.168,
+  "peak_working_set_mb": 22.79,
+  "commit": "56f761c",
+  "library_size_kb": 20.0
+ }
+]
