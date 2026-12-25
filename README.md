@@ -1,6 +1,6 @@
 # TGF - TASIMAS GUI Framework
 
-Phase 0: core foundation (memory, containers, logging, UTF-8, math) plus a Win32 window cleared by Direct3D 11 and by a CPU rasterizer. Minimum OS: Windows 10 x64.
+Phase 0: core foundation (memory, containers, logging, UTF-8, math) plus a Win32 window cleared by Direct3D 11 and by a CPU rasterizer. Minimum OS: Windows 10 x64. Phase 1 adds the Windows platform layer: input, window kinds, idle-friendly event loop, clipboard, drop and file dialogs (run `tgf_showcase` to try them).
 
 ## Build (Windows, Visual Studio 2022)
 
