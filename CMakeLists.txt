@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(TGF VERSION 0.2.0 LANGUAGES CXX)
+project(TGF VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -49,9 +49,13 @@ if(TGF_NO_SIMD)
   target_compile_definitions(tgf_core PRIVATE TGF_NO_SIMD)
 endif()
 if(WIN32)
-  tgf_module(platform src/platform/win32/window_win32.cpp)
+  tgf_module(platform
+    src/platform/win32/drag_drop.cpp
+    src/platform/win32/platform_win32.cpp
+    src/platform/win32/window_win32.cpp)
   tgf_module(render src/render/renderer_cpu.cpp src/render/renderer_d3d11.cpp)
-  target_link_libraries(tgf PRIVATE user32 gdi32 d3d11 dxgi)
+  target_compile_definitions(tgf_platform PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+  target_link_libraries(tgf PRIVATE user32 gdi32 d3d11 dxgi imm32 ole32 shell32 uuid)
 endif()
 
 set_target_properties(tgf PROPERTIES LINKER_LANGUAGE CXX)
@@ -78,6 +82,10 @@ if(BUILD_TESTING)
     add_test(NAME ${name} COMMAND tgf_test_${name})
   endforeach()
   if(WIN32)
+    add_executable(tgf_test_platform tests/test_platform.cpp)
+    target_link_libraries(tgf_test_platform PRIVATE tgf user32 Threads::Threads)
+    add_test(NAME platform COMMAND tgf_test_platform)
+    set_tests_properties(platform PROPERTIES TIMEOUT 60)
     add_test(NAME showcase_smoke COMMAND tgf_showcase --smoke)
   endif()
 endif()
