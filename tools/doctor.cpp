@@ -172,9 +172,6 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--show-dialog") == 0) show_dialog = true;
         if (std::strcmp(argv[i], "--report") == 0 && i + 1 < argc) {
-#ifdef _MSC_VER
-#pragma warning(suppress : 4996)
-#endif
             g_report = std::fopen(argv[++i], "w");
             if (!g_report) std::printf("cannot write the report file %s\n", argv[i]);
         }

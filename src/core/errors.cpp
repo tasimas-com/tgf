@@ -81,9 +81,6 @@ std::atomic<unsigned> g_shown{0}; // one bit per code
 static_assert(static_cast<int>(Code::Count) <= 32);
 
 bool disabled_by_environment() noexcept {
-#ifdef _MSC_VER
-#pragma warning(suppress : 4996)
-#endif
     const char* value = std::getenv("TGF_NO_DIALOGS");
     return value && *value && *value != '0';
 }

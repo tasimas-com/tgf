@@ -17,6 +17,7 @@ option(TGF_NO_SIMD "Use the scalar math fallback" OFF)
 
 if(MSVC)
   add_compile_options(/W4 /permissive- /utf-8 $<$<BOOL:${TGF_WERROR}>:/WX>)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS) # getenv and fopen are portable
 else()
   add_compile_options(-Wall -Wextra -Wpedantic $<$<BOOL:${TGF_WERROR}>:-Werror>)
 endif()
