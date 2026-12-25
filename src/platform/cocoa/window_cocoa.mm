@@ -440,14 +440,14 @@ bool Window::Impl::draw() noexcept {
             return;
         }
     }
-    [self mouse:native type:EventType::MouseDown button:MouseButton::Left];
+    [self mouse:native type:tgf::EventType::MouseDown button:tgf::MouseButton::Left];
 }
-- (void)mouseUp:(NSEvent*)e { [self mouse:e type:EventType::MouseUp button:MouseButton::Left]; }
+- (void)mouseUp:(NSEvent*)e { [self mouse:e type:tgf::EventType::MouseUp button:tgf::MouseButton::Left]; }
 - (void)rightMouseDown:(NSEvent*)e {
-    [self mouse:e type:EventType::MouseDown button:MouseButton::Right];
+    [self mouse:e type:tgf::EventType::MouseDown button:tgf::MouseButton::Right];
 }
 - (void)rightMouseUp:(NSEvent*)e {
-    [self mouse:e type:EventType::MouseUp button:MouseButton::Right];
+    [self mouse:e type:tgf::EventType::MouseUp button:tgf::MouseButton::Right];
 }
 - (tgf::MouseButton)otherButton:(NSEvent*)e {
     return e.buttonNumber == 3 ? tgf::MouseButton::X1
@@ -455,13 +455,13 @@ bool Window::Impl::draw() noexcept {
                                  : tgf::MouseButton::Middle;
 }
 - (void)otherMouseDown:(NSEvent*)e {
-    [self mouse:e type:EventType::MouseDown button:[self otherButton:e]];
+    [self mouse:e type:tgf::EventType::MouseDown button:[self otherButton:e]];
 }
 - (void)otherMouseUp:(NSEvent*)e {
-    [self mouse:e type:EventType::MouseUp button:[self otherButton:e]];
+    [self mouse:e type:tgf::EventType::MouseUp button:[self otherButton:e]];
 }
 - (void)mouseMoved:(NSEvent*)e {
-    [self mouse:e type:EventType::MouseMove button:MouseButton::None];
+    [self mouse:e type:tgf::EventType::MouseMove button:tgf::MouseButton::None];
 }
 - (void)mouseDragged:(NSEvent*)e { [self mouseMoved:e]; }
 - (void)rightMouseDragged:(NSEvent*)e { [self mouseMoved:e]; }
