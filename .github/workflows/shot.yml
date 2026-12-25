@@ -1,0 +1,38 @@
+name: dialog-shot
+on:
+  push:
+    branches: [dialog-shot]
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A x64
+      - run: cmake --build build --config Release --target tgf_doctor --parallel
+      - shell: pwsh
+        run: |
+          $p = Start-Process build/bin/Release/tgf_doctor.exe -ArgumentList '--show-dialog' -PassThru
+          Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+          $img.Save("windows.png")
+          Stop-Process $p -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        with: { name: shot-windows, path: windows.png, retention-days: 1 }
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target tgf_doctor --parallel
+      - run: |
+          ./build/bin/tgf_doctor --show-dialog &
+          sleep 12
+          screencapture -x mac.png
+          kill $! || true
+      - uses: actions/upload-artifact@v4
+        with: { name: shot-macos, path: mac.png, retention-days: 1 }
