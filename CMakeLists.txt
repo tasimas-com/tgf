@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
-project(TGF VERSION 0.3.0 LANGUAGES CXX)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+project(TGF VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,6 +17,7 @@ option(TGF_NO_SIMD "Use the scalar math fallback" OFF)
 
 if(MSVC)
   add_compile_options(/W4 /permissive- /utf-8 $<$<BOOL:${TGF_WERROR}>:/WX>)
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS) # getenv and fopen are portable
 else()
   add_compile_options(-Wall -Wextra -Wpedantic $<$<BOOL:${TGF_WERROR}>:-Werror>)
 endif()
@@ -27,6 +29,18 @@ endif()
 if(TGF_TSAN AND NOT MSVC)
   add_compile_options(-fsanitize=thread)
   add_link_options(-fsanitize=thread)
+endif()
+
+if(APPLE)
+  enable_language(OBJCXX)
+  set(CMAKE_OBJCXX_STANDARD 20)
+  set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+  add_compile_options($<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>
+    $<$<COMPILE_LANGUAGE:OBJCXX>:-Wno-unused-parameter>
+    $<$<COMPILE_LANGUAGE:OBJCXX>:-Wno-deprecated-declarations>)
+endif()
+if(WIN32 OR APPLE)
+  set(TGF_HAS_WINDOWS TRUE)
 endif()
 
 # One object library per module, all linked into the single tgf DLL/LIB.
@@ -43,19 +57,31 @@ function(tgf_module name)
 endfunction()
 
 tgf_module(core
-  src/core/diagnostics.cpp src/core/framebuffer.cpp src/core/memory.cpp
-  src/core/simd.cpp src/core/utf8.cpp)
+  src/core/diagnostics.cpp src/core/errors.cpp src/core/framebuffer.cpp
+  src/core/memory.cpp src/core/simd.cpp src/core/utf8.cpp)
+if(NOT TGF_HAS_WINDOWS)
+  target_sources(tgf_core PRIVATE src/core/present_none.cpp)
+endif()
 if(TGF_NO_SIMD)
   target_compile_definitions(tgf_core PRIVATE TGF_NO_SIMD)
 endif()
 if(WIN32)
   tgf_module(platform
     src/platform/win32/drag_drop.cpp
+    src/platform/win32/message_box.cpp
     src/platform/win32/platform_win32.cpp
     src/platform/win32/window_win32.cpp)
   tgf_module(render src/render/renderer_cpu.cpp src/render/renderer_d3d11.cpp)
   target_compile_definitions(tgf_platform PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
   target_link_libraries(tgf PRIVATE user32 gdi32 d3d11 dxgi imm32 ole32 shell32 uuid)
+elseif(APPLE)
+  tgf_module(platform
+    src/platform/cocoa/message_box.mm
+    src/platform/cocoa/platform_cocoa.mm
+    src/platform/cocoa/window_cocoa.mm)
+  tgf_module(render src/render/renderer_cpu_mac.mm src/render/renderer_metal.mm)
+  target_link_libraries(tgf PUBLIC "-framework Cocoa" "-framework Metal"
+    "-framework QuartzCore" "-framework CoreGraphics" "-framework UniformTypeIdentifiers")
 endif()
 
 set_target_properties(tgf PROPERTIES LINKER_LANGUAGE CXX)
@@ -68,24 +94,40 @@ include(CTest)
 
 add_executable(tgf_bench bench/bench.cpp)
 target_link_libraries(tgf_bench PRIVATE tgf)
+find_package(Threads REQUIRED)
+# Console self-check: run it on any computer to see what works.
+add_executable(tgf_doctor tools/doctor.cpp)
+target_link_libraries(tgf_doctor PRIVATE tgf Threads::Threads)
+if(TGF_HAS_WINDOWS)
+  target_compile_definitions(tgf_doctor PRIVATE TGF_HAS_WINDOWS)
+  add_executable(tgf_showcase showcase/main.cpp)
+  target_link_libraries(tgf_showcase PRIVATE tgf Threads::Threads)
+endif()
 if(WIN32)
   target_link_libraries(tgf_bench PRIVATE psapi)
-  add_executable(tgf_showcase showcase/main.cpp)
-  target_link_libraries(tgf_showcase PRIVATE tgf user32)
+  target_link_libraries(tgf_showcase PRIVATE user32)
 endif()
 
 if(BUILD_TESTING)
-  find_package(Threads REQUIRED)
-  foreach(name framebuffer memory containers core)
+  foreach(name framebuffer memory containers core errors)
     add_executable(tgf_test_${name} tests/test_${name}.cpp)
     target_link_libraries(tgf_test_${name} PRIVATE tgf Threads::Threads)
     add_test(NAME ${name} COMMAND tgf_test_${name})
   endforeach()
-  if(WIN32)
-    add_executable(tgf_test_platform tests/test_platform.cpp)
-    target_link_libraries(tgf_test_platform PRIVATE tgf user32 Threads::Threads)
+  set(tgf_tests framebuffer memory containers core errors doctor)
+  add_test(NAME doctor COMMAND tgf_doctor)
+  if(TGF_HAS_WINDOWS)
+    if(WIN32)
+      add_executable(tgf_test_platform tests/test_platform.cpp)
+      target_link_libraries(tgf_test_platform PRIVATE user32)
+    else()
+      add_executable(tgf_test_platform tests/test_platform_mac.mm)
+    endif()
+    target_link_libraries(tgf_test_platform PRIVATE tgf Threads::Threads)
     add_test(NAME platform COMMAND tgf_test_platform)
-    set_tests_properties(platform PROPERTIES TIMEOUT 60)
     add_test(NAME showcase_smoke COMMAND tgf_showcase --smoke)
+    list(APPEND tgf_tests platform showcase_smoke)
   endif()
+  # Tests must never wait on an error dialog.
+  set_tests_properties(${tgf_tests} PROPERTIES TIMEOUT 60 ENVIRONMENT TGF_NO_DIALOGS=1)
 endif()

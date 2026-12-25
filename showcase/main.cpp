@@ -5,18 +5,23 @@
 // Keys in the main window:
 //   M modal dialog    P popup at the cursor    B borderless window
 //   E embedded child  O open-file dialog       T post from a worker thread
-//   C copy text       V paste text             Esc quit
+//   C copy text       V paste text             X show a sample error dialog
+//   Esc quit
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <thread>
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#endif
 
 #include "foundation_demo.h"
+#include "tgf/diagnostics.h"
 #include "tgf/platform.h"
 #include "tgf/window.h"
 
@@ -55,7 +60,7 @@ void print_event(const char* window, const tgf::Event& e) {
 
 bool on_secondary(tgf::Window& window, const tgf::Event& event, void* user) {
     print_event(static_cast<const char*>(user), event);
-    if (event.type == tgf::EventType::KeyDown && event.key == VK_ESCAPE) window.destroy();
+    if (event.type == tgf::EventType::KeyDown && event.key == tgf::key::Escape) window.destroy();
     return false;
 }
 
@@ -84,21 +89,21 @@ void command(App& app, int key) {
         break;
     }
     case 'P': {
-        POINT cursor{};
-        GetCursorPos(&cursor);
+        int x = 0, y = 0;
+        tgf::platform::cursor_position(x, y);
         auto desc = secondary(L"", "popup", {200, 140, 40, 255});
         desc.kind = tgf::WindowKind::Popup;
         desc.owner = &app.main;
         desc.width = 180;
         desc.height = 120;
         desc.use_position = true;
-        desc.x = cursor.x;
-        desc.y = cursor.y;
+        desc.x = x;
+        desc.y = y;
         app.popup.create(desc); // click the main window to dismiss it
         break;
     }
     case 'B': {
-        auto desc = secondary(L"Borderless: drag the top, snap with Win+arrows", "borderless",
+        auto desc = secondary(L"Borderless: drag the top, resize at the edges", "borderless",
                               {40, 110, 90, 255});
         desc.kind = tgf::WindowKind::Borderless;
         desc.hit_test = title_bar;
@@ -127,7 +132,7 @@ void command(App& app, int key) {
     case 'T':
         if (app.worker.joinable()) app.worker.join();
         app.worker = std::thread([] {
-            Sleep(1000);
+            std::this_thread::sleep_for(std::chrono::seconds(1));
             tgf::platform::post(
                 [](void*) { std::puts("task from a worker thread ran on the UI thread"); },
                 nullptr);
@@ -137,6 +142,13 @@ void command(App& app, int key) {
     case 'V':
         std::printf("clipboard: %s\n", tgf::platform::clipboard_text().c_str());
         break;
+    case 'X': { // an embedded view without a host: a real, harmless error
+        tgf::WindowDesc desc;
+        desc.kind = tgf::WindowKind::Child;
+        tgf::diag::reset(); // show it every time the key is pressed
+        app.child.create(desc);
+        break;
+    }
     default: break;
     }
 }
@@ -147,7 +159,7 @@ bool on_main(tgf::Window&, const tgf::Event& event, void* user) {
     if (event.type == tgf::EventType::MouseDown) app.popup.destroy();
     if (event.type == tgf::EventType::CloseRequested) tgf::platform::quit();
     if (event.type == tgf::EventType::KeyDown && !event.repeat) {
-        if (event.key == VK_ESCAPE)
+        if (event.key == tgf::key::Escape)
             tgf::platform::quit();
         else
             command(app, event.key);
@@ -159,15 +171,19 @@ bool on_main(tgf::Window&, const tgf::Event& event, void* user) {
 
 int main(int argc, char** argv) {
     const bool smoke = argc > 1 && std::strcmp(argv[1], "--smoke") == 0;
+#ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
+#endif
+    if (smoke) tgf::diag::set_dialogs_enabled(false);
+    tgf::log::open_file("tgf_showcase.log");
     run_foundation_demo();
     if (!tgf::platform::init()) return 1;
 
     App app;
     tgf::WindowDesc d3d;
-    d3d.title = L"TGF - Direct3D 11 (keys: M P B E O T C V, Esc)";
+    d3d.title = L"TGF - GPU (keys: M P B E O T C V X, Esc)";
     d3d.clear_color = {20, 115, 230, 255};
-    d3d.backend = tgf::Backend::D3D11;
+    d3d.backend = tgf::kGpuBackend;
     d3d.visible = !smoke;
     d3d.accept_drops = true;
     d3d.on_event = on_main;
@@ -180,7 +196,7 @@ int main(int argc, char** argv) {
 
     const bool main_ok = app.main.create(d3d);
     const bool cpu_ok = app.cpu.create(cpu);
-    std::printf("d3d11 window: %s\ncpu window:   %s\n",
+    std::printf("gpu window: %s\ncpu window: %s\n",
                 main_ok ? app.main.backend_name() : "FAILED",
                 cpu_ok ? app.cpu.backend_name() : "FAILED");
 
