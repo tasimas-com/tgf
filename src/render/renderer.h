@@ -1,16 +1,11 @@
 #pragma once
-#define WIN32_LEAN_AND_MEAN
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-
 #include "tgf/color.h"
 #include "tgf/window.h"
 
 namespace tgf::detail {
 
 // Internal render hardware interface. It grows with Phase 2.
+// `target` is an HWND on Windows and an NSView* on macOS.
 struct Renderer {
     virtual ~Renderer() = default;
     virtual bool resize(int width, int height) noexcept = 0;
@@ -19,8 +14,8 @@ struct Renderer {
     virtual const char* name() const noexcept = 0;
 };
 
-// Both return nullptr if the backend cannot start.
-Renderer* create_cpu_renderer(HWND hwnd) noexcept;
-Renderer* create_d3d11_renderer(HWND hwnd) noexcept;
+// All return nullptr if the backend cannot start.
+Renderer* create_cpu_renderer(void* target) noexcept;
+Renderer* create_gpu_renderer(void* target) noexcept; // Direct3D 11 or Metal
 
 } // namespace tgf::detail

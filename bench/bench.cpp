@@ -9,6 +9,7 @@
 
 #include "tgf/core/flat_hash_map.h"
 #include "tgf/core/memory.h"
+#include "tgf/diagnostics.h"
 #include "tgf/framebuffer.h"
 #include "tgf/math/geometry.h"
 #ifdef _WIN32
@@ -19,7 +20,8 @@
 #include <windows.h>
 
 #include <psapi.h>
-
+#endif
+#if defined(_WIN32) || defined(__APPLE__)
 #include "tgf/window.h"
 #endif
 
@@ -47,6 +49,7 @@ int main(int argc, char** argv) {
     if (weak) SetProcessAffinityMask(GetCurrentProcess(), 0x3);
 #endif
 
+    tgf::diag::set_dialogs_enabled(false);
     tgf::Framebuffer fb;
     if (!fb.resize(1920, 1080)) return 1;
     unsigned checksum = 0;
@@ -75,9 +78,9 @@ int main(int argc, char** argv) {
     std::printf(", \"arena_100k_allocs_ms\": %.3f, \"hash_100k_lookups_ms\": %.3f"
                 ", \"transform_100k_points_ms\": %.3f", arena_ms, lookup_ms, transform_ms);
 
-#ifdef _WIN32
-    const tgf::Backend backends[] = {tgf::Backend::Cpu, tgf::Backend::D3D11};
-    const char* keys[] = {"cpu", "d3d11"};
+#if defined(_WIN32) || defined(__APPLE__)
+    const tgf::Backend backends[] = {tgf::Backend::Cpu, tgf::kGpuBackend};
+    const char* keys[] = {"cpu", tgf::kGpuBackend == tgf::Backend::Metal ? "metal" : "d3d11"};
     for (int i = 0; i < 2; ++i) {
         tgf::WindowDesc desc;
         desc.backend = backends[i];
@@ -87,6 +90,8 @@ int main(int argc, char** argv) {
         if (!window.create(desc) || !window.render()) return 1;
         std::printf(", \"%s_first_frame_ms\": %.3f", keys[i], ms_since(start));
     }
+#endif
+#ifdef _WIN32
     PROCESS_MEMORY_COUNTERS_EX mem{};
     if (GetProcessMemoryInfo(GetCurrentProcess(),
                              reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&mem), sizeof(mem)))

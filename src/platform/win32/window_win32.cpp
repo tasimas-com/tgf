@@ -1,3 +1,4 @@
+#include <cstring>
 #include <new>
 
 #include "platform/win32/win32_common.h"
@@ -27,7 +28,25 @@ struct Window::Impl {
     unsigned buttons = 0; // held mouse buttons, for capture
     wchar_t high_surrogate = 0;
 
-    bool draw() noexcept { return renderer && renderer->clear_and_present(clear_color); }
+    bool draw() noexcept {
+        if (!renderer) return false;
+        if (renderer->clear_and_present(clear_color)) return true;
+        if (renderer->backend() != Backend::Cpu) {
+            // Repair: the graphics device is gone, keep the window alive on the CPU.
+            delete renderer;
+            renderer = detail::create_cpu_renderer(hwnd);
+            RECT client{};
+            GetClientRect(hwnd, &client);
+            if (renderer && renderer->resize(client.right, client.bottom) &&
+                renderer->clear_and_present(clear_color)) {
+                TGF_REPORT(GpuLost, "switched to the CPU renderer");
+                return true;
+            }
+        }
+        if (IsWindowVisible(hwnd) && !IsIconic(hwnd))
+            TGF_REPORT(FrameNotShown, "renderer %s", renderer ? renderer->name() : "none");
+        return false;
+    }
     void enter() noexcept { ++depth; }
     void leave() noexcept {
         if (--depth == 0 && dead) delete this;
@@ -39,7 +58,12 @@ namespace win32 {
 bool emit(Window::Impl& impl, const Event& event) noexcept {
     if (!impl.handler || impl.dead) return false;
     impl.enter();
-    const bool consumed = impl.handler(*impl.self, event, impl.user);
+    bool consumed = false;
+    try {
+        consumed = impl.handler(*impl.self, event, impl.user);
+    } catch (...) { // an exception must never cross the window procedure
+        TGF_REPORT(CallbackThrew, "while handling %s", event_name(event.type));
+    }
     impl.leave();
     return consumed;
 }
@@ -411,16 +435,35 @@ Window::~Window() { destroy(); }
 
 bool Window::create(const WindowDesc& desc) noexcept {
     destroy();
-    if (desc.width <= 0 || desc.height <= 0 || !register_class()) return false;
+    if (!register_class()) {
+        TGF_REPORT(WindowCreationFailed, "%s", win32::system_error(GetLastError()).c_str());
+        return false;
+    }
     const auto parent = static_cast<HWND>(desc.parent);
     const bool child = desc.kind == WindowKind::Child;
-    if (child && !parent) return false;
+    if (child && !IsWindow(parent)) {
+        TGF_REPORT(HostWindowMissing, "parent handle %p", desc.parent);
+        return false;
+    }
+
+    // Repair impossible sizes instead of failing.
+    int width = desc.width, height = desc.height;
+    if (width <= 0 || width > 16384) width = width <= 0 ? 640 : 16384;
+    if (height <= 0 || height > 16384) height = height <= 0 ? 480 : 16384;
+    if (width != desc.width || height != desc.height)
+        TGF_REPORT(WindowSizeAdjusted, "asked %dx%d, using %dx%d", desc.width, desc.height, width,
+                   height);
+
     const HWND owner =
         desc.owner ? static_cast<HWND>(desc.owner->native_handle()) : nullptr;
-    if (desc.modal && !owner) return false;
+    const bool modal = desc.modal && owner;
+    if (desc.modal && !owner) TGF_REPORT(ModalWithoutOwner, "no open owner");
 
     Impl* impl = new (std::nothrow) Impl;
-    if (!impl) return false;
+    if (!impl) {
+        TGF_REPORT(OutOfMemory, "window state");
+        return false;
+    }
     impl->self = this;
     impl->clear_color = desc.clear_color;
     impl->kind = desc.kind;
@@ -435,43 +478,64 @@ bool Window::create(const WindowDesc& desc) noexcept {
         style = WS_CHILD | WS_CLIPSIBLINGS;
     }
 
-    RECT rect{0, 0, desc.width, desc.height};
+    RECT rect{0, 0, width, height};
     if (desc.kind == WindowKind::Normal) {
         const HWND reference = owner ? owner : GetDesktopWindow();
         AdjustWindowRectExForDpi(&rect, style, FALSE, ex_style, GetDpiForWindow(reference));
     }
     const int x = desc.use_position || child ? desc.x : CW_USEDEFAULT;
     const int y = desc.use_position || child ? desc.y : CW_USEDEFAULT;
-    impl->hwnd = CreateWindowExW(ex_style, kClassName, desc.title, style, x, y,
-                                 rect.right - rect.left, rect.bottom - rect.top,
-                                 child ? parent : owner, nullptr, this_module(), impl);
+    DWORD error = 0;
+    for (int attempt = 0; attempt < 2 && !impl->hwnd; ++attempt) {
+        if (attempt) Sleep(50); // a transient shortage often clears
+        impl->hwnd = CreateWindowExW(ex_style, kClassName, desc.title, style, x, y,
+                                     rect.right - rect.left, rect.bottom - rect.top,
+                                     child ? parent : owner, nullptr, this_module(), impl);
+        if (!impl->hwnd) error = GetLastError();
+    }
     if (!impl->hwnd) {
         destroy();
+        TGF_REPORT(WindowCreationFailed, "%s", win32::system_error(error).c_str());
         return false;
     }
     if (desc.kind == WindowKind::Borderless) // apply WM_NCCALCSIZE now
         SetWindowPos(impl->hwnd, nullptr, 0, 0, 0, 0,
                      SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 
-    if (desc.backend != Backend::Cpu)
-        impl->renderer = detail::create_d3d11_renderer(impl->hwnd);
-    // Auto falls back to the CPU. An explicit D3D11 request fails instead.
-    if (!impl->renderer && desc.backend != Backend::D3D11)
-        impl->renderer = detail::create_cpu_renderer(impl->hwnd);
-
     RECT client{};
     GetClientRect(impl->hwnd, &client);
-    if (!impl->renderer || !impl->renderer->resize(client.right, client.bottom)) {
+    const auto start = [&](detail::Renderer* renderer) {
+        if (renderer && !renderer->resize(client.right, client.bottom)) {
+            delete renderer;
+            renderer = nullptr;
+        }
+        return renderer;
+    };
+    if (desc.backend != Backend::Cpu) {
+        impl->renderer = start(detail::create_gpu_renderer(impl->hwnd));
+        if (!impl->renderer) impl->renderer = start(detail::create_gpu_renderer(impl->hwnd));
+    }
+    const bool gpu_wanted = desc.backend != Backend::Cpu;
+    const bool gpu_failed = gpu_wanted && !impl->renderer;
+    if (!impl->renderer) impl->renderer = start(detail::create_cpu_renderer(impl->hwnd));
+    if (!impl->renderer) {
         destroy();
+        TGF_REPORT(NoRenderer, "client area %ldx%ld", client.right, client.bottom);
         return false;
     }
+    if (gpu_failed) TGF_REPORT(GpuUnavailable, "Direct3D 11 did not start");
+    if (std::strcmp(impl->renderer->name(), "d3d11-warp") == 0)
+        TGF_REPORT(SoftwareGpu, "Windows software adapter (WARP)");
 
     if (desc.accept_drops)
+    {
         impl->drop_target = win32::register_drop_target(impl->hwnd, *impl);
+        if (!impl->drop_target) TGF_REPORT(DropUnavailable, "was platform::init() called?");
+    }
     // Events start only once the window is fully built.
     impl->hit_test = desc.hit_test;
     impl->handler = desc.on_event;
-    if (desc.modal) {
+    if (modal) {
         impl->modal_owner = owner;
         EnableWindow(owner, FALSE);
     }

@@ -1,5 +1,6 @@
 #include <new>
 
+#include "platform/win32/win32_common.h"
 #include "render/renderer.h"
 
 #include <d3d11.h>
@@ -137,8 +138,8 @@ private:
 
 } // namespace
 
-Renderer* create_d3d11_renderer(HWND hwnd) noexcept {
-    auto* r = new (std::nothrow) D3D11Renderer(hwnd);
+Renderer* create_gpu_renderer(void* target) noexcept {
+    auto* r = new (std::nothrow) D3D11Renderer(static_cast<HWND>(target));
     if (r && !r->init()) {
         delete r;
         return nullptr;

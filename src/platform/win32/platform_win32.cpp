@@ -41,6 +41,17 @@ std::wstring to_wide(const char* utf8) noexcept {
     return out;
 }
 
+std::string system_error(DWORD error) noexcept {
+    wchar_t message[256] = L"";
+    const DWORD length =
+        FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, error,
+                       0, message, ARRAYSIZE(message), nullptr);
+    std::string text = "system error " + std::to_string(error);
+    if (length) text += ": " + to_utf8(message, static_cast<int>(length));
+    while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
+    return text;
+}
+
 } // namespace win32
 
 namespace platform {
@@ -66,7 +77,13 @@ void run_tasks() noexcept {
         const std::lock_guard lock(g_mutex);
         tasks.swap(g_tasks);
     }
-    for (const PendingTask& t : tasks) t.task(t.user);
+    for (const PendingTask& t : tasks) {
+        try {
+            t.task(t.user);
+        } catch (...) {
+            TGF_REPORT(CallbackThrew, "a task posted to the UI thread threw");
+        }
+    }
 }
 
 LRESULT CALLBACK message_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
@@ -77,8 +94,18 @@ LRESULT CALLBACK message_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
+// Other programs hold the clipboard briefly: retry silently before reporting.
+bool open_clipboard(HWND owner) noexcept {
+    for (int attempt = 0; attempt < 10; ++attempt) {
+        if (OpenClipboard(owner)) return true;
+        Sleep(static_cast<DWORD>(5 + attempt * 5));
+    }
+    TGF_REPORT(ClipboardUnavailable, "%s", win32::system_error(GetLastError()).c_str());
+    return false;
+}
+
 std::size_t read_clipboard(UINT format, void* out, std::size_t capacity, bool text) noexcept {
-    if (!format || !IsClipboardFormatAvailable(format) || !OpenClipboard(nullptr)) return 0;
+    if (!format || !IsClipboardFormatAvailable(format) || !open_clipboard(nullptr)) return 0;
     std::size_t needed = 0;
     if (HANDLE handle = GetClipboardData(format)) {
         if (const void* data = GlobalLock(handle)) {
@@ -117,7 +144,7 @@ bool write_clipboard(UINT format, const void* data, std::size_t size) noexcept {
     if (void* target = GlobalLock(memory)) {
         CopyMemory(target, data, size);
         GlobalUnlock(memory);
-        if (OpenClipboard(owner)) {
+        if (open_clipboard(owner)) {
             const bool ok = EmptyClipboard() && SetClipboardData(format, memory);
             CloseClipboard();
             if (ok) return true; // the system owns the memory now
@@ -156,15 +183,24 @@ bool init(bool dpi_aware) noexcept {
     wc.lpfnWndProc = message_proc;
     wc.hInstance = win32::this_module();
     wc.lpszClassName = kMessageClass;
-    if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
+    if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) {
+        TGF_REPORT(PlatformInitFailed, "%s", win32::system_error(GetLastError()).c_str());
+        return false;
+    }
     HWND hwnd = CreateWindowExW(0, kMessageClass, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr,
                                 win32::this_module(), nullptr);
-    if (!hwnd) return false;
+    if (!hwnd) {
+        TGF_REPORT(PlatformInitFailed, "%s", win32::system_error(GetLastError()).c_str());
+        return false;
+    }
 
     g_ole = SUCCEEDED(OleInitialize(nullptr)); // fails on a multithreaded apartment
     g_quit = false;
-    const std::lock_guard lock(g_mutex);
-    g_message_window = hwnd;
+    {
+        const std::lock_guard lock(g_mutex);
+        g_message_window = hwnd;
+    }
+    if (!g_ole) TGF_REPORT(SystemServicesLimited, "the UI thread is in a multithreaded apartment");
     return true;
 }
 
@@ -193,10 +229,12 @@ bool poll() noexcept {
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    win32::show_pending_reports();
     return !g_quit;
 }
 
 bool wait(int timeout_ms) noexcept {
+    win32::show_pending_reports();
     if (!g_quit)
         MsgWaitForMultipleObjectsEx(0, nullptr,
                                     timeout_ms < 0 ? INFINITE : static_cast<DWORD>(timeout_ms),
@@ -208,16 +246,26 @@ void quit() noexcept { g_quit = true; }
 
 bool post(Task task, void* user) noexcept {
     if (!task) return false;
-    const std::lock_guard lock(g_mutex);
-    if (!g_message_window) return false;
-    // One message is enough for any number of queued tasks.
-    const bool need_wake = g_tasks.empty();
-    g_tasks.push_back({task, user});
-    if (need_wake && !PostMessageW(g_message_window, kRunTasks, 0, 0)) {
-        g_tasks.pop_back();
-        return false;
+    bool sent = false;
+    {
+        const std::lock_guard lock(g_mutex);
+        if (g_message_window) {
+            // One message is enough for any number of queued tasks.
+            const bool need_wake = g_tasks.empty();
+            g_tasks.push_back({task, user});
+            sent = !need_wake || PostMessageW(g_message_window, kRunTasks, 0, 0);
+            if (!sent) g_tasks.pop_back();
+        }
     }
-    return true;
+    if (!sent) TGF_REPORT(PostWithoutInit, "no running event loop"); // outside the lock
+    return sent;
+}
+
+void cursor_position(int& x, int& y) noexcept {
+    POINT p{};
+    GetCursorPos(&p);
+    x = p.x;
+    y = p.y;
 }
 
 bool set_clipboard_text(const char* utf8) noexcept {
@@ -243,9 +291,19 @@ std::size_t get_clipboard_data(const char* format, void* out, std::size_t capaci
 
 bool file_dialog(const FileDialog& desc, PathCallback callback, void* user) noexcept {
     IFileDialog* dialog = nullptr;
-    if (FAILED(CoCreateInstance(desc.save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, nullptr,
-                                CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog))))
+    const auto create = [&] {
+        return CoCreateInstance(desc.save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, nullptr,
+                                CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
+    };
+    HRESULT hr = create();
+    if (hr == CO_E_NOTINITIALIZED) { // repair: the caller never initialised COM
+        CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        hr = create();
+    }
+    if (FAILED(hr)) {
+        TGF_REPORT(FileDialogFailed, "0x%08lX", static_cast<unsigned long>(hr));
         return false;
+    }
 
     DWORD options = 0;
     dialog->GetOptions(&options);
@@ -259,7 +317,10 @@ bool file_dialog(const FileDialog& desc, PathCallback callback, void* user) noex
     }
 
     HWND owner = desc.owner ? static_cast<HWND>(desc.owner->native_handle()) : nullptr;
-    bool ok = SUCCEEDED(dialog->Show(owner));
+    const HRESULT shown = dialog->Show(owner);
+    bool ok = SUCCEEDED(shown);
+    if (!ok && shown != HRESULT_FROM_WIN32(ERROR_CANCELLED)) // cancelling is not an error
+        TGF_REPORT(FileDialogFailed, "0x%08lX", static_cast<unsigned long>(shown));
     if (ok && !desc.save) {
         IFileOpenDialog* open = nullptr;
         IShellItemArray* items = nullptr;
