@@ -175,7 +175,13 @@ void show_report(const diag::Report& r) noexcept {
     diag::format(r, full, sizeof(full));
     d.clipboard = to_wide(full);
     const char* code_line = std::strstr(full, "Code:");
-    d.code = to_wide(code_line ? code_line : r.entry->code);
+    std::string code = code_line ? code_line : r.entry->code;
+    // Align the two lines for the proportional font.
+    if (const auto at = code.find("Code:     "); at != std::string::npos)
+        code.replace(at, 10, "Code: ");
+    if (const auto at = code.find("\n  Details:  "); at != std::string::npos)
+        code.replace(at, 13, "\nDetails: ");
+    d.code = to_wide(code.c_str());
     if (!run_dialog(d)) // last resort: the plain system box
         MessageBoxW(nullptr, d.clipboard.c_str(), d.title.c_str(),
                     MB_OK | (d.error ? MB_ICONERROR : MB_ICONWARNING) | MB_TASKMODAL);

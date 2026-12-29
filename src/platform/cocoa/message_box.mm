@@ -68,7 +68,8 @@ void show(const Saved& s) noexcept {
             NSStackView* buttons = [NSStackView stackViewWithViews:@[ copy, close ]];
 
             NSString* code = [NSString
-                stringWithFormat:@"Code: %s (line %d)%@", entry.code, s.line,
+                stringWithFormat:@"Code: %s (%@:%d)%@", entry.code,
+                                 cocoa::to_ns(s.file.c_str()).lastPathComponent, s.line,
                                  s.detail.empty()
                                      ? @""
                                      : [NSString stringWithFormat:@"\nDetails: %@",

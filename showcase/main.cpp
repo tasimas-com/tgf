@@ -27,6 +27,15 @@
 
 namespace {
 
+bool g_tour = false; // --tour: fixed positions so every window can be seen
+
+void place(tgf::WindowDesc& desc, int x, int y) {
+    if (!g_tour) return;
+    desc.use_position = true;
+    desc.x = x;
+    desc.y = y;
+}
+
 struct App {
     tgf::Window main, cpu, modal, popup, borderless, child;
     std::thread worker;
@@ -85,6 +94,7 @@ void command(App& app, int key) {
         auto desc = secondary(L"Modal dialog (Esc closes)", "modal", {90, 60, 120, 255});
         desc.owner = &app.main;
         desc.modal = true;
+        place(desc, 290, 380);
         app.modal.create(desc);
         break;
     }
@@ -99,6 +109,7 @@ void command(App& app, int key) {
         desc.use_position = true;
         desc.x = x;
         desc.y = y;
+        place(desc, 700, 360);
         app.popup.create(desc); // click the main window to dismiss it
         break;
     }
@@ -107,6 +118,7 @@ void command(App& app, int key) {
                               {40, 110, 90, 255});
         desc.kind = tgf::WindowKind::Borderless;
         desc.hit_test = title_bar;
+        place(desc, 290, 380);
         app.borderless.create(desc);
         break;
     }
@@ -167,10 +179,36 @@ bool on_main(tgf::Window&, const tgf::Event& event, void* user) {
     return false;
 }
 
+// One step every three seconds. The last one opens a dialog that stays open.
+void tour_step(App& app, int step) {
+    static constexpr const char* kNames[] = {"two-windows", "modal-dialog", "popup",
+                                             "borderless",  "embedded-child",
+                                             "clipboard-and-thread", "error-dialog"};
+    std::printf("STEP %d %s\n", step, kNames[step]);
+    std::fflush(stdout);
+    app.modal.destroy();
+    app.popup.destroy();
+    app.borderless.destroy();
+    switch (step) {
+    case 1: command(app, 'M'); break;
+    case 2: command(app, 'P'); break;
+    case 3: command(app, 'B'); break;
+    case 4: command(app, 'E'); break;
+    case 5:
+        command(app, 'C');
+        command(app, 'V');
+        command(app, 'T');
+        break;
+    case 6: command(app, 'X'); break;
+    default: break;
+    }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     const bool smoke = argc > 1 && std::strcmp(argv[1], "--smoke") == 0;
+    g_tour = argc > 1 && std::strcmp(argv[1], "--tour") == 0;
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
 #endif
@@ -194,6 +232,15 @@ int main(int argc, char** argv) {
     cpu.visible = !smoke;
     cpu.accept_drops = true;
 
+    if (g_tour) {
+        d3d.width = 640;
+        d3d.height = 400;
+        place(d3d, 20, 70);
+        cpu.width = 320;
+        cpu.height = 220;
+        place(cpu, 684, 70);
+    }
+
     const bool main_ok = app.main.create(d3d);
     const bool cpu_ok = app.cpu.create(cpu);
     std::printf("gpu window: %s\ncpu window: %s\n",
@@ -208,7 +255,13 @@ int main(int argc, char** argv) {
     } else {
         std::printf("refresh rate: %d Hz, scale: %.2f\n", app.main.refresh_rate(),
                     static_cast<double>(app.main.scale()));
-        while (app.main.is_open() && tgf::platform::wait()) {
+        auto next = std::chrono::steady_clock::now();
+        int step = 0;
+        while (app.main.is_open() && tgf::platform::wait(g_tour ? 100 : -1)) {
+            if (g_tour && step < 7 && std::chrono::steady_clock::now() >= next) {
+                next += std::chrono::seconds(3);
+                tour_step(app, step++);
+            }
         }
     }
 
