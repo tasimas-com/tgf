@@ -1,0 +1,29 @@
+[tgf info] foundation demo took 0.121 ms
+frame allocator: 3000 objects, 131104 bytes reserved
+handle map:      stale handle detected: yes
+hash map:        1000 entries, styles[30] = 900
+utf-8:           5 code points in the Arabic word
+math:            (1,2) moved to (11,22)
+gpu window: metal
+cpu window: cpu
+refresh rate: 60 Hz, scale: 1.00
+cpu        FocusGained   
+STEP 0 two-windows
+STEP 1 modal-dialog
+cpu        FocusLost     
+modal      FocusGained   
+STEP 2 popup
+main       FocusGained   
+STEP 3 borderless
+main       FocusLost     
+borderless FocusGained   
+STEP 4 embedded-child
+STEP 5 clipboard-and-thread
+clipboard: Hello from TGF
+task from a worker thread ran on the UI thread
+STEP 6 error-dialog
+[tgf error] ERROR: No host window to embed in
+  Cause:    An embedded view (for example a plugin editor) was requested, but the host window was not provided or no longer exists.
+  Solution: Open the plugin editor again from the host. Developers: pass the host's live view handle as the parent.
+  Code:     TGF-WIN-003 (window_cocoa.mm:555)
+  Details:  parent view 0x0
