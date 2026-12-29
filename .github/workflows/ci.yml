@@ -23,6 +23,8 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_SANITIZE=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
+      - name: Doctor
+        run: TGF_NO_DIALOGS=1 ./build/bin/tgf_doctor
 
   linux-tsan-scalar:
     runs-on: ubuntu-latest
@@ -43,6 +45,16 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_SANITIZE=ON
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --output-on-failure
+      - name: Doctor
+        run: TGF_NO_DIALOGS=1 ./build/bin/tgf_doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tgf-macos
+          path: |
+            build/bin/libtgf.dylib
+            build/bin/tgf_showcase
+            build/bin/tgf_doctor
+          retention-days: 7
 
   windows:
     runs-on: windows-latest
@@ -55,6 +67,9 @@ jobs:
       - run: cmake -S . -B build -A x64 -DTGF_WERROR=ON -DBUILD_SHARED_LIBS=${{ matrix.shared }}
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
+      - name: Doctor
+        shell: bash
+        run: TGF_NO_DIALOGS=1 ./build/bin/Release/tgf_doctor.exe
       - name: Benchmark
         if: matrix.shared == 'ON'
         shell: bash
@@ -74,6 +89,7 @@ jobs:
           path: |
             build/bin/Release/tgf.dll
             build/bin/Release/tgf_showcase.exe
+            build/bin/Release/tgf_doctor.exe
             build/lib/Release/tgf.lib
           retention-days: 7
 

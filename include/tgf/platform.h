@@ -30,6 +30,9 @@ using Task = void (*)(void* user);
 // resize. Returns false if init() was not called.
 TGF_API bool post(Task task, void* user) noexcept;
 
+// Mouse position in the screen coordinates used by WindowDesc::x and y.
+TGF_API void cursor_position(int& x, int& y) noexcept;
+
 // Clipboard. `format` is a name such as "application/x-tasimas-layer".
 // The getters copy up to `capacity` bytes and return the size needed (0: none).
 TGF_API bool set_clipboard_text(const char* utf8) noexcept;

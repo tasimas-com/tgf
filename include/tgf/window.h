@@ -5,7 +5,14 @@
 
 namespace tgf {
 
-enum class Backend { Auto, D3D11, Cpu };
+enum class Backend { Auto, D3D11, Metal, Cpu };
+
+// The GPU backend of this platform. If it cannot start, TGF uses the CPU and warns.
+#ifdef __APPLE__
+inline constexpr Backend kGpuBackend = Backend::Metal;
+#else
+inline constexpr Backend kGpuBackend = Backend::D3D11;
+#endif
 
 enum class WindowKind {
     Normal,
@@ -35,7 +42,7 @@ struct WindowDesc {
     int x = 0, y = 0;          // screen pixels; client origin of the parent for Child
     Window* owner = nullptr;   // stays above its owner
     bool modal = false;        // disables `owner` until closed
-    void* parent = nullptr;    // HWND of the host, required for Child
+    void* parent = nullptr;    // HWND or NSView* of the host, required for Child
     bool accept_drops = false; // needs platform::init()
 
     EventHandler on_event = nullptr;
@@ -71,7 +78,7 @@ public:
     bool is_open() const noexcept;
     float scale() const noexcept;       // 1.0 at 96 DPI
     int refresh_rate() const noexcept;  // Hz of the monitor showing the window, 0 if unknown
-    void* native_handle() const noexcept; // HWND
+    void* native_handle() const noexcept; // HWND on Windows, NSView* on macOS
     Backend backend() const noexcept;          // the backend actually in use
     const char* backend_name() const noexcept; // e.g. "d3d11-hardware", "d3d11-warp", "cpu"
 

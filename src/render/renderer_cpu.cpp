@@ -1,5 +1,6 @@
 #include <new>
 
+#include "platform/win32/win32_common.h"
 #include "render/renderer.h"
 #include "tgf/framebuffer.h"
 
@@ -43,6 +44,8 @@ private:
 
 } // namespace
 
-Renderer* create_cpu_renderer(HWND hwnd) noexcept { return new (std::nothrow) CpuRenderer(hwnd); }
+Renderer* create_cpu_renderer(void* target) noexcept {
+    return new (std::nothrow) CpuRenderer(static_cast<HWND>(target));
+}
 
 } // namespace tgf::detail
