@@ -1,0 +1,50 @@
+[tgf info] foundation demo took 0.152 ms
+frame allocator: 3000 objects, 131104 bytes reserved
+handle map:      stale handle detected: yes
+hash map:        1000 entries, styles[30] = 900
+utf-8:           5 code points in the Arabic word
+math:            (1,2) moved to (11,22)
+main       FocusGained   
+main       Resized        640x400
+main       Moved          x=28 y=101 button=0
+main       FocusLost     
+cpu        FocusGained   
+cpu        Resized        320x220
+cpu        Moved          x=692 y=101 button=0
+gpu window: d3d11-hardware
+cpu window: cpu
+refresh rate: 64 Hz, scale: 1.00
+main       MouseMove      x=484 y=283 button=0
+STEP 0 two-windows
+main       MouseMove      x=484 y=283 button=0
+STEP 1 modal-dialog
+cpu        FocusLost     
+modal      FocusGained   
+modal      Resized        420x260
+modal      Moved          x=298 y=411 button=0
+main       MouseLeave    
+STEP 2 popup
+main       FocusGained   
+main       MouseMove      x=484 y=283 button=0
+main       MouseMove      x=484 y=283 button=0
+STEP 3 borderless
+main       FocusLost     
+borderless FocusGained   
+borderless Resized        420x260
+borderless Moved          x=290 y=380 button=0
+main       MouseLeave    
+STEP 4 embedded-child
+main       FocusGained   
+main       MouseMove      x=484 y=283 button=0
+main       MouseMove      x=484 y=283 button=0
+STEP 5 clipboard-and-thread
+clipboard: Hello from TGF
+task from a worker thread ran on the UI thread
+STEP 6 error-dialog
+[tgf error] ERROR: No host window to embed in
+  Cause:    An embedded view (for example a plugin editor) was requested, but the host window was not provided or no longer exists.
+  Solution: Open the plugin editor again from the host. Developers: pass the host's live view handle as the parent.
+  Code:     TGF-WIN-003 (window_win32.cpp:445)
+  Details:  parent handle 0000000000000000
+main       FocusLost     
+main       MouseLeave    
