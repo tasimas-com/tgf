@@ -2,6 +2,8 @@ name: dialog-shot
 on:
   push:
     branches: [dialog-shot]
+permissions:
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -20,8 +22,11 @@ jobs:
           [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
           $img.Save("windows.png")
           Stop-Process $p -ErrorAction SilentlyContinue
-      - uses: actions/upload-artifact@v4
-        with: { name: shot-windows, path: windows.png, retention-days: 1 }
+      - shell: bash
+        run: |
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -f windows.png && git commit -qm "screenshot windows [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin dialog-shot && git push -q origin HEAD:dialog-shot && break; sleep 5; done
   macos:
     runs-on: macos-latest
     timeout-minutes: 8
@@ -34,5 +39,8 @@ jobs:
           sleep 12
           screencapture -x mac.png
           kill $! || true
-      - uses: actions/upload-artifact@v4
-        with: { name: shot-macos, path: mac.png, retention-days: 1 }
+      - shell: bash
+        run: |
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -f mac.png && git commit -qm "screenshot mac [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase origin dialog-shot && git push -q origin HEAD:dialog-shot && break; sleep 5; done
