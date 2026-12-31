@@ -21,7 +21,7 @@
 
 #include <psapi.h>
 #endif
-#if defined(_WIN32) || defined(__APPLE__)
+#ifdef TGF_HAS_WINDOWS
 #include "tgf/window.h"
 #endif
 
@@ -78,16 +78,21 @@ int main(int argc, char** argv) {
     std::printf(", \"arena_100k_allocs_ms\": %.3f, \"hash_100k_lookups_ms\": %.3f"
                 ", \"transform_100k_points_ms\": %.3f", arena_ms, lookup_ms, transform_ms);
 
-#if defined(_WIN32) || defined(__APPLE__)
+#ifdef TGF_HAS_WINDOWS
     const tgf::Backend backends[] = {tgf::Backend::Cpu, tgf::kGpuBackend};
-    const char* keys[] = {"cpu", tgf::kGpuBackend == tgf::Backend::Metal ? "metal" : "d3d11"};
+    const char* keys[] = {"cpu", tgf::kGpuBackend == tgf::Backend::Metal   ? "metal"
+                                 : tgf::kGpuBackend == tgf::Backend::D3D11 ? "d3d11"
+                                                                           : "opengl"};
     for (int i = 0; i < 2; ++i) {
         tgf::WindowDesc desc;
         desc.backend = backends[i];
         desc.visible = false;
         tgf::Window window;
         const auto start = Clock::now();
-        if (!window.create(desc) || !window.render()) return 1;
+        if (!window.create(desc) || !window.render()) {
+            std::puts("}"); // no display: the other numbers are still valid
+            return 0;
+        }
         std::printf(", \"%s_first_frame_ms\": %.3f", keys[i], ms_since(start));
     }
 #endif
