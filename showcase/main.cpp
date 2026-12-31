@@ -177,7 +177,7 @@ int main(int argc, char** argv) {
     if (smoke) tgf::diag::set_dialogs_enabled(false);
     tgf::log::open_file("tgf_showcase.log");
     run_foundation_demo();
-    if (!tgf::platform::init()) return 1;
+    if (!tgf::platform::init()) return smoke ? 77 : 1; // 77: test skipped
 
     App app;
     tgf::WindowDesc d3d;

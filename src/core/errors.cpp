@@ -71,6 +71,12 @@ constexpr Entry kEntries[] = {
     {"TGF-INT-002", E, "An action failed unexpectedly",
      "Code reacting to an event stopped with an error. TGF caught it and kept the application running.",
      "Save your work under a new name, restart, and send this message to the development team."},
+    {"TGF-PLT-004", W, "Special characters may not be typed",
+     "The system's text input method could not start, so accented and Asian characters may not work.",
+     "Start your input method (IBus or Fcitx) or check the language settings, then restart the application."},
+    {"TGF-DLG-002", W, "No program to show the file window",
+     "This desktop has no tool that can show the open or save window.",
+     "Install zenity or kdialog (for example: sudo apt install zenity), or drag the file onto the window."},
 };
 static_assert(sizeof(kEntries) / sizeof(kEntries[0]) == static_cast<std::size_t>(Code::Count));
 

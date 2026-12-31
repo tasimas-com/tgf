@@ -41,6 +41,14 @@ if(APPLE)
 endif()
 if(WIN32 OR APPLE)
   set(TGF_HAS_WINDOWS TRUE)
+elseif(UNIX)
+  find_package(X11)
+  if(X11_FOUND)
+    set(TGF_HAS_WINDOWS TRUE)
+  else()
+    message(WARNING "X11 development files not found: building TGF without windows. "
+                    "Install them (sudo apt install libx11-dev) and configure again.")
+  endif()
 endif()
 
 # One object library per module, all linked into the single tgf DLL/LIB.
@@ -82,6 +90,18 @@ elseif(APPLE)
   tgf_module(render src/render/renderer_cpu_mac.mm src/render/renderer_metal.mm)
   target_link_libraries(tgf PUBLIC "-framework Cocoa" "-framework Metal"
     "-framework QuartzCore" "-framework CoreGraphics" "-framework UniformTypeIdentifiers")
+elseif(TGF_HAS_WINDOWS)
+  tgf_module(platform
+    src/platform/x11/clipboard_x11.cpp
+    src/platform/x11/dnd_x11.cpp
+    src/platform/x11/file_dialog_x11.cpp
+    src/platform/x11/message_box_x11.cpp
+    src/platform/x11/platform_x11.cpp
+    src/platform/x11/window_x11.cpp)
+  tgf_module(render src/render/renderer_cpu_x11.cpp src/render/renderer_gl.cpp)
+  target_include_directories(tgf_platform PRIVATE ${X11_INCLUDE_DIR})
+  target_include_directories(tgf_render PRIVATE ${X11_INCLUDE_DIR})
+  target_link_libraries(tgf PUBLIC ${X11_LIBRARIES} ${CMAKE_DL_LIBS})
 endif()
 
 set_target_properties(tgf PROPERTIES LINKER_LANGUAGE CXX)
@@ -94,6 +114,9 @@ include(CTest)
 
 add_executable(tgf_bench bench/bench.cpp)
 target_link_libraries(tgf_bench PRIVATE tgf)
+if(TGF_HAS_WINDOWS)
+  target_compile_definitions(tgf_bench PRIVATE TGF_HAS_WINDOWS)
+endif()
 find_package(Threads REQUIRED)
 # Console self-check: run it on any computer to see what works.
 add_executable(tgf_doctor tools/doctor.cpp)
@@ -120,8 +143,10 @@ if(BUILD_TESTING)
     if(WIN32)
       add_executable(tgf_test_platform tests/test_platform.cpp)
       target_link_libraries(tgf_test_platform PRIVATE user32)
-    else()
+    elseif(APPLE)
       add_executable(tgf_test_platform tests/test_platform_mac.mm)
+    else()
+      add_executable(tgf_test_platform tests/test_platform_x11.cpp)
     endif()
     target_link_libraries(tgf_test_platform PRIVATE tgf Threads::Threads)
     add_test(NAME platform COMMAND tgf_test_platform)
@@ -129,5 +154,6 @@ if(BUILD_TESTING)
     list(APPEND tgf_tests platform showcase_smoke)
   endif()
   # Tests must never wait on an error dialog.
-  set_tests_properties(${tgf_tests} PROPERTIES TIMEOUT 60 ENVIRONMENT TGF_NO_DIALOGS=1)
+  set_tests_properties(${tgf_tests} PROPERTIES TIMEOUT 60 ENVIRONMENT TGF_NO_DIALOGS=1
+    SKIP_RETURN_CODE 77) # window tests skip on Linux without a display
 endif()

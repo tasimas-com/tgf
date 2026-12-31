@@ -20,20 +20,24 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Install window system packages
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr2 libxft2 xvfb xauth libgl1 libgl1-mesa-dri
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_SANITIZE=ON
       - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
+      - run: xvfb-run -a ctest --test-dir build --output-on-failure
       - name: Doctor
-        run: TGF_NO_DIALOGS=1 ./build/bin/tgf_doctor
+        run: TGF_NO_DIALOGS=1 xvfb-run -a ./build/bin/tgf_doctor
 
   linux-tsan-scalar:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Install window system packages
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr2 libxft2 xvfb xauth libgl1 libgl1-mesa-dri
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_TSAN=ON -DTGF_NO_SIMD=ON
       - run: cmake --build build --parallel
-      - run: ctest --test-dir build --output-on-failure
+      - run: xvfb-run -a ctest --test-dir build --output-on-failure
 
   # macOS minutes cost the most on private repositories, so run it on pull requests only.
   macos:

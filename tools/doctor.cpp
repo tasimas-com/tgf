@@ -30,7 +30,9 @@
 #include <windows.h>
 #else
 #include <sys/resource.h>
+#include <unistd.h>
 #endif
+#include <cstdlib>
 
 namespace {
 
@@ -88,12 +90,16 @@ void check(const char* name, F&& body) {
     if (!g_notes.empty()) say("%s", g_notes.c_str());
 }
 
-#ifndef TGF_HAS_WINDOWS
-void skip(const char* name, const char* why) {
+constexpr const char* kWindowChecks[] = {"platform start-up",     "window + CPU renderer",
+                                         "window + GPU renderer", "clipboard round trip",
+                                         "task from a worker thread", "idle CPU use"};
+
+[[maybe_unused]] void skip(const char* name, const char* why) {
     ++g_skipped;
     say("[SKIP] %-28s %s\n", name, why);
 }
-#else
+
+#ifdef TGF_HAS_WINDOWS
 double process_cpu_ms() {
 #ifdef _WIN32
     FILETIME created, exited, kernel, user;
@@ -127,6 +133,14 @@ bool check_window(tgf::Backend backend, std::string& info) {
 }
 
 void window_checks() {
+#if !defined(_WIN32) && !defined(__APPLE__)
+    const char* display = std::getenv("DISPLAY");
+    if ((!display || !*display) && access("/tmp/.X11-unix/X0", F_OK) != 0) {
+        for (const char* name : kWindowChecks)
+            skip(name, "no graphical session (server or plain terminal)");
+        return;
+    }
+#endif
     bool ready = false;
     check("platform start-up", [&](std::string&) { return ready = tgf::platform::init(); });
     if (!ready) return;
@@ -232,9 +246,8 @@ int main(int argc, char** argv) {
 #ifdef TGF_HAS_WINDOWS
     window_checks();
 #else
-    for (const char* name : {"platform start-up", "window + CPU renderer", "window + GPU renderer",
-                             "clipboard round trip", "task from a worker thread", "idle CPU use"})
-        skip(name, "TGF windows are not available on Linux yet");
+    for (const char* name : kWindowChecks)
+        skip(name, "built without windows: install libx11-dev and build again");
 #endif
 
     if (show_dialog) {
@@ -250,7 +263,7 @@ int main(int argc, char** argv) {
         tgf::platform::poll();
         say("%s", g_notes.c_str());
 #else
-        say("\nDialogs are not available on Linux yet.\n");
+        say("\nDialogs need a build with windows.\n");
 #endif
     }
 
