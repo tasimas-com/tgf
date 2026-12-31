@@ -43,5 +43,17 @@
   "peak_working_set_mb": 24.94,
   "commit": "eca1fba",
   "library_size_kb": 123.5
+ },
+ {
+  "weak": true,
+  "cpu_clear_1080p_ms": 0.122,
+  "arena_100k_allocs_ms": 0.401,
+  "hash_100k_lookups_ms": 0.83,
+  "transform_100k_points_ms": 0.034,
+  "cpu_first_frame_ms": 3.975,
+  "d3d11_first_frame_ms": 13.059,
+  "peak_working_set_mb": 25.02,
+  "commit": "685e45d",
+  "library_size_kb": 124.5
  }
 ]
