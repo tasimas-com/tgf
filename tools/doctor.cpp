@@ -90,7 +90,7 @@ void check(const char* name, F&& body) {
     if (!g_notes.empty()) say("%s", g_notes.c_str());
 }
 
-constexpr const char* kWindowChecks[] = {"platform start-up",     "window + CPU renderer",
+[[maybe_unused]] constexpr const char* kWindowChecks[] = {"platform start-up",     "window + CPU renderer",
                                          "window + GPU renderer", "clipboard round trip",
                                          "task from a worker thread", "idle CPU use"};
 
