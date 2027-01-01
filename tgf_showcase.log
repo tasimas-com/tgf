@@ -1,0 +1,12 @@
+2026-12-31 19:18:57 [info] foundation demo took 0.126 ms
+2026-12-31 19:18:57 [warning] WARNING: Software graphics in use
+  Cause:    No usable graphics hardware was found, so the system is emulating it. Animations may be slow.
+  Solution: Install the graphics driver for your card. In a virtual machine or remote session, enable graphics acceleration.
+  Code:     TGF-GFX-002 (window_x11.cpp:737)
+  Details:  OpenGL is emulated by the processor
+2026-12-31 19:21:44 [info] foundation demo took 0.103 ms
+2026-12-31 19:21:44 [warning] WARNING: Software graphics in use
+  Cause:    No usable graphics hardware was found, so the system is emulating it. Animations may be slow.
+  Solution: Install the graphics driver for your card. In a virtual machine or remote session, enable graphics acceleration.
+  Code:     TGF-GFX-002 (window_x11.cpp:737)
+  Details:  OpenGL is emulated by the processor

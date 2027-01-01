@@ -75,6 +75,8 @@ if(TGF_NO_SIMD)
 endif()
 if(WIN32)
   tgf_module(platform
+    src/dialog/dialog.cpp
+    src/dialog/font_data.cpp
     src/platform/win32/drag_drop.cpp
     src/platform/win32/message_box.cpp
     src/platform/win32/platform_win32.cpp
@@ -84,6 +86,8 @@ if(WIN32)
   target_link_libraries(tgf PRIVATE user32 gdi32 d3d11 dxgi imm32 ole32 shell32 uuid)
 elseif(APPLE)
   tgf_module(platform
+    src/dialog/dialog.cpp
+    src/dialog/font_data.cpp
     src/platform/cocoa/message_box.mm
     src/platform/cocoa/platform_cocoa.mm
     src/platform/cocoa/window_cocoa.mm)
@@ -92,6 +96,8 @@ elseif(APPLE)
     "-framework QuartzCore" "-framework CoreGraphics" "-framework UniformTypeIdentifiers")
 elseif(TGF_HAS_WINDOWS)
   tgf_module(platform
+    src/dialog/dialog.cpp
+    src/dialog/font_data.cpp
     src/platform/x11/clipboard_x11.cpp
     src/platform/x11/dnd_x11.cpp
     src/platform/x11/file_dialog_x11.cpp
@@ -102,6 +108,11 @@ elseif(TGF_HAS_WINDOWS)
   target_include_directories(tgf_platform PRIVATE ${X11_INCLUDE_DIR})
   target_include_directories(tgf_render PRIVATE ${X11_INCLUDE_DIR})
   target_link_libraries(tgf PUBLIC ${X11_LIBRARIES} ${CMAKE_DL_LIBS})
+endif()
+
+if(NOT MSVC) # keep the internal message box private: its test builds its own copy
+  set_source_files_properties(src/dialog/dialog.cpp src/dialog/font_data.cpp
+    PROPERTIES COMPILE_OPTIONS -fvisibility=hidden)
 endif()
 
 set_target_properties(tgf PROPERTIES LINKER_LANGUAGE CXX)
@@ -132,12 +143,17 @@ if(WIN32)
 endif()
 
 if(BUILD_TESTING)
+  # The message box is internal, so its test compiles the sources itself.
+  add_executable(tgf_test_dialog tests/test_dialog.cpp src/dialog/dialog.cpp src/dialog/font_data.cpp)
+  target_link_libraries(tgf_test_dialog PRIVATE tgf)
+  target_include_directories(tgf_test_dialog PRIVATE src)
+  add_test(NAME dialog COMMAND tgf_test_dialog)
   foreach(name framebuffer memory containers core errors)
     add_executable(tgf_test_${name} tests/test_${name}.cpp)
     target_link_libraries(tgf_test_${name} PRIVATE tgf Threads::Threads)
     add_test(NAME ${name} COMMAND tgf_test_${name})
   endforeach()
-  set(tgf_tests framebuffer memory containers core errors doctor)
+  set(tgf_tests framebuffer memory containers core errors dialog doctor)
   add_test(NAME doctor COMMAND tgf_doctor)
   if(TGF_HAS_WINDOWS)
     if(WIN32)
