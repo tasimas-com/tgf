@@ -197,9 +197,9 @@ void Dialog::fill(Rect r, int radius, std::uint32_t color) noexcept {
     for (int y = std::max(0, r.y); y < std::min(height_, r.y + r.h); ++y)
         for (int x = std::max(0, r.x); x < std::min(width_, r.x + r.w); ++x) {
             int inside = 16;
-            const int cx = std::clamp(x - r.x, radius, r.w - 1 - radius);
-            const int cy = std::clamp(y - r.y, radius, r.h - 1 - radius);
-            if (radius > 0 && cx != x - r.x && cy != y - r.y) { // in a corner
+            const bool corner_x = x - r.x < radius || x - r.x >= r.w - radius;
+            const bool corner_y = y - r.y < radius || y - r.y >= r.h - radius;
+            if (radius > 0 && corner_x && corner_y) {
                 const int centre_x = (r.x + (x - r.x < radius ? radius : r.w - radius)) * 16;
                 const int centre_y = (r.y + (y - r.y < radius ? radius : r.h - radius)) * 16;
                 inside = 0;
