@@ -1,11 +1,11 @@
-// TGF's own error dialog. It draws with GDI on purpose: it must keep working
-// when the graphics device or TGF's renderer is what failed.
-#include <cstring>
+// The window around TGF's message box (src/dialog). Plain GDI copies the pixels,
+// so it keeps working when the graphics device or TGF's renderer is what failed.
 #include <mutex>
 #include <string>
 #include <vector>
 
 #include "core/present.h"
+#include "dialog/dialog.h"
 #include "platform/win32/win32_common.h"
 #include "tgf/platform.h"
 
@@ -14,17 +14,6 @@ namespace win32 {
 namespace {
 
 constexpr wchar_t kClass[] = L"TgfReport";
-constexpr int kWidth = 560, kPad = 24, kButtonW = 130, kButtonH = 34;
-constexpr int kCopy = 100, kClose = IDCANCEL;
-
-struct Dialog {
-    std::wstring title, cause, solution, code, clipboard;
-    bool error = true;
-    bool done = false;
-    int dpi = 96;
-    HFONT bold = nullptr, normal = nullptr;
-    int s(int v) const noexcept { return MulDiv(v, dpi, 96); }
-};
 
 struct Saved { // a copy of a report, safe to keep after report() returns
     diag::Code id;
@@ -36,67 +25,92 @@ std::mutex g_pending_mutex;
 std::vector<Saved> g_pending;
 thread_local bool t_showing = false;
 
-int text_block(HDC dc, const Dialog& d, HFONT font, const std::wstring& text, int y,
-               COLORREF color, bool draw) noexcept {
-    SelectObject(dc, font);
-    SetTextColor(dc, color);
-    RECT r{d.s(kPad), y, d.s(kWidth - kPad), y};
-    DrawTextW(dc, text.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
-    r.right = d.s(kWidth - kPad);
-    if (draw) DrawTextW(dc, text.c_str(), -1, &r, DT_WORDBREAK | DT_NOPREFIX);
-    return r.bottom;
+struct State {
+    dialog::Dialog* dialog;
+    bool done = false;
+};
+
+void act(HWND hwnd, State& state, dialog::Action action) noexcept {
+    switch (action) {
+    case dialog::Action::Repaint:
+        InvalidateRect(hwnd, nullptr, FALSE);
+        break;
+    case dialog::Action::Copy:
+        if (platform::set_clipboard_text(state.dialog->clipboard_text().c_str()))
+            state.dialog->mark_copied();
+        InvalidateRect(hwnd, nullptr, FALSE);
+        break;
+    case dialog::Action::Close:
+        state.done = true;
+        break;
+    case dialog::Action::Drag:
+        ReleaseCapture();
+        SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+        break;
+    case dialog::Action::None:
+        break;
+    }
 }
 
-// Returns the height of the content; draws it when `draw` is true.
-int layout(HDC dc, const Dialog& d, bool draw) noexcept {
-    const COLORREF white = RGB(240, 240, 240), grey = RGB(170, 170, 170);
-    const COLORREF accent = d.error ? RGB(255, 107, 107) : RGB(255, 190, 80);
-    SetBkMode(dc, TRANSPARENT);
-    int y = d.s(kPad);
-    y = text_block(dc, d, d.bold, d.title, y, accent, draw) + d.s(14);
-    y = text_block(dc, d, d.bold, L"What happened", y, grey, draw) + d.s(2);
-    y = text_block(dc, d, d.normal, d.cause, y, white, draw) + d.s(12);
-    y = text_block(dc, d, d.bold, L"What you can do", y, grey, draw) + d.s(2);
-    y = text_block(dc, d, d.normal, d.solution, y, white, draw) + d.s(12);
-    y = text_block(dc, d, d.normal, d.code, y, grey, draw);
-    return y + d.s(20);
-}
-
-void copy_details(const Dialog& d) noexcept {
-    platform::set_clipboard_text(to_utf8(d.clipboard.c_str()).c_str());
+void paint(HWND hwnd, dialog::Dialog& d) {
+    PAINTSTRUCT ps;
+    HDC dc = BeginPaint(hwnd, &ps);
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(info.bmiHeader);
+    info.bmiHeader.biWidth = d.width();
+    info.bmiHeader.biHeight = -d.height(); // top row first
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    const auto& pixels = d.paint();
+    SetDIBitsToDevice(dc, 0, 0, static_cast<DWORD>(d.width()), static_cast<DWORD>(d.height()), 0,
+                      0, 0, static_cast<UINT>(d.height()), pixels.data(), &info, DIB_RGB_COLORS);
+    EndPaint(hwnd, &ps);
 }
 
 LRESULT CALLBACK dialog_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == WM_NCCREATE)
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(
                               reinterpret_cast<CREATESTRUCTW*>(lp)->lpCreateParams));
-    auto* d = reinterpret_cast<Dialog*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
-    if (!d) return DefWindowProcW(hwnd, msg, wp, lp);
+    auto* state = reinterpret_cast<State*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    if (!state) return DefWindowProcW(hwnd, msg, wp, lp);
+    dialog::Dialog& d = *state->dialog;
+    const int x = static_cast<short>(LOWORD(lp)), y = static_cast<short>(HIWORD(lp));
     switch (msg) {
-    case WM_PAINT: {
-        PAINTSTRUCT ps;
-        HDC dc = BeginPaint(hwnd, &ps);
-        RECT client;
-        GetClientRect(hwnd, &client);
-        SetDCBrushColor(dc, RGB(37, 37, 38));
-        FillRect(dc, &client, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
-        layout(dc, *d, true);
-        EndPaint(hwnd, &ps);
+    case WM_PAINT:
+        paint(hwnd, d);
+        return 0;
+    case WM_MOUSEMOVE: {
+        TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd, 0};
+        TrackMouseEvent(&track);
+        act(hwnd, *state, d.mouse_move(x, y));
         return 0;
     }
-    case WM_COMMAND:
-        if (LOWORD(wp) == kCopy) copy_details(*d);
-        if (LOWORD(wp) == kClose || LOWORD(wp) == IDOK) d->done = true;
+    case WM_MOUSELEAVE:
+        act(hwnd, *state, d.mouse_move(-1, -1));
+        return 0;
+    case WM_LBUTTONDOWN:
+        SetCapture(hwnd);
+        act(hwnd, *state, d.mouse_down(x, y));
+        return 0;
+    case WM_LBUTTONUP:
+        ReleaseCapture();
+        act(hwnd, *state, d.mouse_up(x, y));
+        return 0;
+    case WM_KEYDOWN:
+        if (wp == VK_ESCAPE) act(hwnd, *state, d.key(dialog::Key::Escape));
+        if (wp == VK_RETURN) act(hwnd, *state, d.key(dialog::Key::Enter));
+        if (wp == VK_SPACE) act(hwnd, *state, d.key(dialog::Key::Space));
+        if (wp == VK_TAB) act(hwnd, *state, d.key(dialog::Key::Tab));
         return 0;
     case WM_CLOSE:
-        d->done = true;
+        state->done = true;
         return 0;
     default:
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
 }
 
-bool run_dialog(Dialog& d) noexcept {
+bool run_dialog(const diag::Report& report) {
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = dialog_proc;
@@ -107,58 +121,34 @@ bool run_dialog(Dialog& d) noexcept {
 
     HWND owner = GetActiveWindow();
     HDC screen = GetDC(nullptr);
-    d.dpi = GetDeviceCaps(screen, LOGPIXELSY);
-    d.bold = CreateFontW(-d.s(15), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
-                         CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    d.normal = CreateFontW(-d.s(14), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0,
-                           CLEARTYPE_QUALITY, 0, L"Segoe UI");
-    HDC memory = CreateCompatibleDC(screen);
-    const int content = layout(memory, d, false);
-    DeleteDC(memory);
+    const int dpi = GetDeviceCaps(screen, LOGPIXELSY);
     ReleaseDC(nullptr, screen);
+    dialog::Dialog d(report, MulDiv(dpi, 100, 96));
+    State state{&d};
 
-    const DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
-    RECT rect{0, 0, d.s(kWidth), content + d.s(kButtonH + kPad)};
-    AdjustWindowRectEx(&rect, style, FALSE, 0);
-    const int w = rect.right - rect.left, h = rect.bottom - rect.top;
-    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, kClass,
-                                d.error ? L"Something went wrong" : L"Warning", style,
-                                (GetSystemMetrics(SM_CXSCREEN) - w) / 2,
-                                (GetSystemMetrics(SM_CYSCREEN) - h) / 2, w, h, owner, nullptr,
-                                this_module(), &d);
-    if (hwnd) {
-        const auto button = [&](const wchar_t* label, int id, int x, DWORD kind) {
-            HWND b = CreateWindowExW(0, L"BUTTON", label, WS_CHILD | WS_VISIBLE | WS_TABSTOP | kind,
-                                     x, content, d.s(kButtonW), d.s(kButtonH), hwnd,
-                                     reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),
-                                     this_module(), nullptr);
-            SendMessageW(b, WM_SETFONT, reinterpret_cast<WPARAM>(d.normal), TRUE);
-            return b;
-        };
-        button(L"Copy details", kCopy, d.s(kWidth - kPad - 2 * kButtonW - 10), BS_PUSHBUTTON);
-        HWND close = button(L"Close", kClose, d.s(kWidth - kPad - kButtonW), BS_DEFPUSHBUTTON);
-        if (owner) EnableWindow(owner, FALSE);
-        ShowWindow(hwnd, SW_SHOW);
-        SetForegroundWindow(hwnd);
-        SetFocus(close);
-        MSG msg;
-        while (!d.done) {
-            const BOOL got = GetMessageW(&msg, nullptr, 0, 0);
-            if (got <= 0) {
-                if (got == 0) PostQuitMessage(static_cast<int>(msg.wParam));
-                break;
-            }
-            if (!IsDialogMessageW(hwnd, &msg)) {
-                TranslateMessage(&msg);
-                DispatchMessageW(&msg);
-            }
+    HWND hwnd = CreateWindowExW(WS_EX_TOPMOST, kClass, to_wide(d.window_title()).c_str(),
+                                WS_POPUP | WS_SYSMENU,
+                                (GetSystemMetrics(SM_CXSCREEN) - d.width()) / 2,
+                                (GetSystemMetrics(SM_CYSCREEN) - d.height()) / 2, d.width(),
+                                d.height(), owner, nullptr, this_module(), &state);
+    if (!hwnd) return false;
+    if (owner) EnableWindow(owner, FALSE);
+    ShowWindow(hwnd, SW_SHOW);
+    SetForegroundWindow(hwnd);
+    SetFocus(hwnd);
+    MSG msg;
+    while (!state.done) {
+        const BOOL got = GetMessageW(&msg, nullptr, 0, 0);
+        if (got <= 0) {
+            if (got == 0) PostQuitMessage(static_cast<int>(msg.wParam));
+            break;
         }
-        if (owner) EnableWindow(owner, TRUE);
-        DestroyWindow(hwnd);
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
     }
-    DeleteObject(d.bold);
-    DeleteObject(d.normal);
-    return hwnd != nullptr;
+    if (owner) EnableWindow(owner, TRUE);
+    DestroyWindow(hwnd);
+    return true;
 }
 
 } // namespace
@@ -166,25 +156,14 @@ bool run_dialog(Dialog& d) noexcept {
 void show_report(const diag::Report& r) noexcept {
     if (t_showing) return; // a problem inside the dialog is already in the log
     t_showing = true;
-    Dialog d;
-    d.error = r.entry->severity == diag::Severity::Error;
-    d.title = to_wide(r.entry->title);
-    d.cause = to_wide(r.entry->cause);
-    d.solution = to_wide(r.entry->solution);
-    char full[1000];
-    diag::format(r, full, sizeof(full));
-    d.clipboard = to_wide(full);
-    const char* code_line = std::strstr(full, "Code:");
-    std::string code = code_line ? code_line : r.entry->code;
-    // Align the two lines for the proportional font.
-    if (const auto at = code.find("Code:     "); at != std::string::npos)
-        code.replace(at, 10, "Code: ");
-    if (const auto at = code.find("\n  Details:  "); at != std::string::npos)
-        code.replace(at, 13, "\nDetails: ");
-    d.code = to_wide(code.c_str());
-    if (!run_dialog(d)) // last resort: the plain system box
-        MessageBoxW(nullptr, d.clipboard.c_str(), d.title.c_str(),
-                    MB_OK | (d.error ? MB_ICONERROR : MB_ICONWARNING) | MB_TASKMODAL);
+    if (!run_dialog(r)) { // last resort: the plain system box
+        char full[1000];
+        diag::format(r, full, sizeof(full));
+        MessageBoxW(nullptr, to_wide(full).c_str(), to_wide(r.entry->title).c_str(),
+                    MB_OK | MB_TASKMODAL |
+                        (r.entry->severity == diag::Severity::Error ? MB_ICONERROR
+                                                                    : MB_ICONWARNING));
+    }
     t_showing = false;
 }
 

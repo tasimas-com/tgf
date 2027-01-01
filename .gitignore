@@ -3,3 +3,4 @@ out/
 .vs/
 *.user
 bench.json
+*.log

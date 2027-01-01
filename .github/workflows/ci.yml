@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install window system packages
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr2 libxft2 xvfb xauth libgl1 libgl1-mesa-dri
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr2 xvfb xauth libgl1 libgl1-mesa-dri
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_SANITIZE=ON
       - run: cmake --build build --parallel
       - run: xvfb-run -a ctest --test-dir build --output-on-failure
@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install window system packages
-        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr2 libxft2 xvfb xauth libgl1 libgl1-mesa-dri
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxrandr2 xvfb xauth libgl1 libgl1-mesa-dri
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DTGF_WERROR=ON -DTGF_TSAN=ON -DTGF_NO_SIMD=ON
       - run: cmake --build build --parallel
       - run: xvfb-run -a ctest --test-dir build --output-on-failure
