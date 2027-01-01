@@ -28,6 +28,8 @@ enum class Code {
     LogFileUnavailable,
     InternalAssertion,
     CallbackThrew,
+    InputMethodUnavailable,
+    FileDialogMissing,
     Count
 };
 

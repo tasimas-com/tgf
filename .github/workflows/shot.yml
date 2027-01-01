@@ -11,15 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -A x64
-      - run: cmake --build build --config Release --target tgf_showcase --parallel
+      - run: cmake --build build --config Release --target tgf_doctor --parallel
       - shell: bash
         run: |
-          python3 -m pip install -q pillow imageio-ffmpeg  || python -m pip install -q pillow imageio-ffmpeg
+          python3 -m pip install -q pillow  || python -m pip install -q pillow
       - shell: pwsh
         run: |
           (New-Object -ComObject Shell.Application).MinimizeAll()
           Start-Sleep 2
-          python scripts/capture.py build/bin/Release/tgf_showcase.exe out/windows
+          python scripts/capture.py build/bin/Release/tgf_doctor.exe out/windows
       - if: always()
         shell: bash
         run: |
@@ -32,11 +32,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --target tgf_showcase --parallel
+      - run: cmake --build build --config Release --target tgf_doctor --parallel
       - shell: bash
         run: |
-          python3 -m pip install -q pillow imageio-ffmpeg --break-system-packages || python -m pip install -q pillow imageio-ffmpeg
-      - run: python3 scripts/capture.py ./build/bin/tgf_showcase out/macos
+          python3 -m pip install -q pillow --break-system-packages || python -m pip install -q pillow
+      - run: python3 scripts/capture.py ./build/bin/tgf_doctor out/macos
       - if: always()
         shell: bash
         run: |
