@@ -55,5 +55,17 @@
   "peak_working_set_mb": 25.02,
   "commit": "685e45d",
   "library_size_kb": 124.5
+ },
+ {
+  "weak": true,
+  "cpu_clear_1080p_ms": 0.277,
+  "arena_100k_allocs_ms": 0.345,
+  "hash_100k_lookups_ms": 1.171,
+  "transform_100k_points_ms": 0.043,
+  "cpu_first_frame_ms": 3.613,
+  "d3d11_first_frame_ms": 12.95,
+  "peak_working_set_mb": 24.89,
+  "commit": "ee34dd0",
+  "library_size_kb": 329.0
  }
 ]
